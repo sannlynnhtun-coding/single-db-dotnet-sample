@@ -39,6 +39,14 @@ dotnet run --project src/SingleDbDotnetSample -- sqlite delete 42
 
 `create` leaves an existing note intact and reports a conflict. `get`, `update`, and `delete` report a missing note when the ID does not exist. These outcomes exit with code 1. Invalid arguments exit with code 2. The provider-only command still runs the original demo.
 
+## List notes with notebook titles
+
+```sh
+dotnet run --project src/SingleDbDotnetSample -- sqlite list-with-notebooks
+```
+
+Every note appears once, ordered by note ID. Assigned notes show the current notebook title, such as `7: First draft (notebook: Projects)`. Standalone and previously unassigned notes show `(unassigned)`. The existing `list` and `list-unassigned` commands keep their usual output.
+
 ## List unassigned notes
 
 Use `list-unassigned` to show notes that do not belong to any notebook, ordered by note ID.

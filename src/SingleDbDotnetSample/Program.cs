@@ -5,6 +5,11 @@ if (args.Length <= 1)
     return NoteSampleWorkflow.Run(args);
 }
 
+if (string.Equals(args[1], "list-with-notebooks", StringComparison.OrdinalIgnoreCase))
+{
+    return NotesWithNotebooksWorkflow.Run(args);
+}
+
 if (args.Length >= 3 && string.Equals(args[1], "notebooks", StringComparison.OrdinalIgnoreCase))
 {
     switch (args[2].ToLowerInvariant())

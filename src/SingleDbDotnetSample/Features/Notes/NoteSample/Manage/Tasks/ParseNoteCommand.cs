@@ -32,7 +32,7 @@ internal static class ParseNoteCommand
         if (action is null)
         {
             return Invalid(table, table == SampleTable.Notes
-                ? "Choose create, get, list, list-unassigned, update, or delete."
+                ? "Choose create, get, list, list-unassigned, list-with-notebooks, update, or delete."
                 : "Choose create, get, list, update, or delete.");
         }
 
