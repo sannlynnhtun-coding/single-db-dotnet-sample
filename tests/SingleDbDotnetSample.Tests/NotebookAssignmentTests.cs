@@ -41,18 +41,7 @@ public sealed class NotebookAssignmentTests
 
         #region Reuse the ID and verify that the replacement is unassigned
 
-        if (provider == DatabaseProvider.LiteDb)
-        {
-            database.InsertDocument("notes", new BsonDocument
-            {
-                ["_id"] = 7,
-                ["text"] = "Replacement"
-            });
-        }
-        else
-        {
-            database.Execute("INSERT INTO notes (id, text) VALUES (7, 'Replacement')");
-        }
+        InsertStandaloneNote(database, provider, 7, "Replacement");
 
         ReleasePools(provider);
 
@@ -69,7 +58,7 @@ public sealed class NotebookAssignmentTests
     [InlineData(DatabaseProvider.Sqlite, "sqlite", "notes.sqlite.db")]
     [InlineData(DatabaseProvider.LiteDb, "litedb", "notes.litedb")]
     [InlineData(DatabaseProvider.DuckDb, "duckdb", "notes.duckdb")]
-    public async Task MigrationPreservesLiveLinksAndDropsLinksToDeletedNotes(
+    public async Task MigrationPreservesLiveLinksAndDiscardsMissingNotesAndNotebooks(
         DatabaseProvider provider,
         string providerName,
         string databaseFile)
@@ -88,10 +77,15 @@ public sealed class NotebookAssignmentTests
 
         var counts = await SampleCli.Run(directory, providerName, "notebooks", "list-counts");
         var before = await SampleCli.Run(directory, providerName, "list-with-notebooks");
+        var unassigned = await SampleCli.Run(directory, providerName, "list-unassigned");
         Assert.Equal("10: Projects (notes: 1)", counts);
         Assert.Equal(
-            string.Join(Environment.NewLine, "1: Legacy note (notebook: Projects)", "7: Replacement (unassigned)"),
+            string.Join(Environment.NewLine,
+                "1: Legacy note (notebook: Projects)",
+                "7: Replacement (unassigned)",
+                "8: Missing notebook (unassigned)"),
             before);
+        Assert.Equal(string.Join(Environment.NewLine, "7: Replacement", "8: Missing notebook"), unassigned);
 
         await SampleCli.Run(directory, providerName);
 
@@ -99,13 +93,81 @@ public sealed class NotebookAssignmentTests
         Assert.Equal(
             string.Join(Environment.NewLine,
                 "1: A note from the single database sample. (notebook: Projects)",
-                "7: Replacement (unassigned)"),
+                "7: Replacement (unassigned)",
+                "8: Missing notebook (unassigned)"),
             after);
 
         #endregion
     }
 
-    private static void SeedLegacyDatabase(DatabaseProvider provider, string path)
+    [Theory]
+    [InlineData(DatabaseProvider.Turso, "turso", "notes.turso.db", true)]
+    [InlineData(DatabaseProvider.Sqlite, "sqlite", "notes.sqlite.db", true)]
+    [InlineData(DatabaseProvider.LiteDb, "litedb", "notes.litedb", true)]
+    [InlineData(DatabaseProvider.DuckDb, "duckdb", "notes.duckdb", true)]
+    [InlineData(DatabaseProvider.Turso, "turso", "notes.turso.db", false)]
+    [InlineData(DatabaseProvider.Sqlite, "sqlite", "notes.sqlite.db", false)]
+    [InlineData(DatabaseProvider.LiteDb, "litedb", "notes.litedb", false)]
+    [InlineData(DatabaseProvider.DuckDb, "duckdb", "notes.duckdb", false)]
+    public async Task ExplicitUpgradePreventsDirectIdReuseFromRestoringALegacyLink(
+        DatabaseProvider provider,
+        string providerName,
+        string databaseFile,
+        bool useCli)
+    {
+        #region Upgrade the legacy database before the first direct write
+
+        using var directory = new TestDirectory();
+        var path = Path.Combine(directory.Path, "data", databaseFile);
+        SeedLegacyDatabase(provider, path, includeOriginalNote: true);
+        ReleasePools(provider);
+
+        DatabaseClient database;
+        if (useCli)
+        {
+            var upgraded = await SampleCli.Run(directory, providerName, "upgrade");
+            Assert.Equal("Notebook database is up to date.", upgraded);
+
+            database = new DatabaseClient(provider, path);
+        }
+        else
+        {
+            database = NotebookDatabaseUpgrade.Upgrade(provider, path);
+        }
+
+        var notebookId = provider == DatabaseProvider.LiteDb
+            ? Assert.Single(database.Query<BsonDocument>("SELECT $ FROM notes WHERE _id = 7"))["notebookId"].AsInt32
+            : Assert.Single(database.Query<int>("SELECT notebook_id FROM notes WHERE id = 7"));
+        Assert.Equal(10, notebookId);
+
+        #endregion
+
+        #region Delete and replace the note directly before any other sample command
+
+        var deleted = database.Execute(provider == DatabaseProvider.LiteDb
+            ? "DELETE notes WHERE _id = 7"
+            : "DELETE FROM notes WHERE id = 7");
+        Assert.Equal(1, deleted);
+
+        InsertStandaloneNote(database, provider, 7, "Replacement");
+        ReleasePools(provider);
+
+        #endregion
+
+        #region Repeat the upgrade and verify the replacement is still unassigned
+
+        var repeated = await SampleCli.Run(directory, providerName, "upgrade");
+        Assert.Equal("Notebook database is up to date.", repeated);
+
+        var counts = await SampleCli.Run(directory, providerName, "notebooks", "list-counts");
+        var unassigned = await SampleCli.Run(directory, providerName, "list-unassigned");
+        Assert.Equal("10: Projects (notes: 1)", counts);
+        Assert.Equal(string.Join(Environment.NewLine, "7: Replacement", "8: Missing notebook"), unassigned);
+
+        #endregion
+    }
+
+    private static void SeedLegacyDatabase(DatabaseProvider provider, string path, bool includeOriginalNote = false)
     {
         #region Create the original notes, notebooks, and independent link records
 
@@ -117,11 +179,7 @@ public sealed class NotebookAssignmentTests
                 ["_id"] = 10,
                 ["title"] = "Projects"
             });
-            database.InsertDocument("notes", new BsonDocument
-            {
-                ["_id"] = 1,
-                ["text"] = "Legacy note"
-            });
+
             database.InsertDocument("notebook_notes", new BsonDocument
             {
                 ["_id"] = 1,
@@ -133,15 +191,51 @@ public sealed class NotebookAssignmentTests
                 ["notebookId"] = 10
             });
 
+            database.InsertDocument("notebook_notes", new BsonDocument
+            {
+                ["_id"] = 8,
+                ["notebookId"] = 999
+            });
+        }
+        else
+        {
+            database.Execute("CREATE TABLE notebooks (id INTEGER PRIMARY KEY, title TEXT NOT NULL)");
+            database.Execute("CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL)");
+            database.Execute("CREATE TABLE notebook_notes (note_id INTEGER PRIMARY KEY, notebook_id INTEGER NOT NULL)");
+            database.Execute("INSERT INTO notebooks VALUES (10, 'Projects')");
+            database.Execute("INSERT INTO notebook_notes VALUES (1, 10), (7, 10), (8, 999)");
+        }
+
+        InsertStandaloneNote(database, provider, 1, "Legacy note");
+        InsertStandaloneNote(database, provider, 8, "Missing notebook");
+        if (includeOriginalNote)
+        {
+            InsertStandaloneNote(database, provider, 7, "Original");
+        }
+
+        #endregion
+    }
+
+    private static void InsertStandaloneNote(DatabaseClient database, DatabaseProvider provider, int id, string text)
+    {
+        #region Write a note through the public client without a notebook assignment
+
+        if (provider == DatabaseProvider.LiteDb)
+        {
+            database.InsertDocument("notes", new BsonDocument
+            {
+                ["_id"] = id,
+                ["text"] = text
+            });
+
             return;
         }
 
-        database.Execute("CREATE TABLE notebooks (id INTEGER PRIMARY KEY, title TEXT NOT NULL)");
-        database.Execute("CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL)");
-        database.Execute("CREATE TABLE notebook_notes (note_id INTEGER PRIMARY KEY, notebook_id INTEGER NOT NULL)");
-        database.Execute("INSERT INTO notebooks VALUES (10, 'Projects')");
-        database.Execute("INSERT INTO notes VALUES (1, 'Legacy note')");
-        database.Execute("INSERT INTO notebook_notes VALUES (1, 10), (7, 10)");
+        database.Execute("INSERT INTO notes (id, text) VALUES ($id, $text)", new
+        {
+            id,
+            text
+        });
 
         #endregion
     }

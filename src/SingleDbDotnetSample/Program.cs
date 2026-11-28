@@ -5,6 +5,11 @@ if (args.Length <= 1)
     return NoteSampleWorkflow.Run(args);
 }
 
+if (string.Equals(args[1], "upgrade", StringComparison.OrdinalIgnoreCase))
+{
+    return NotebookUpgradeWorkflow.Run(args);
+}
+
 if (string.Equals(args[1], "list-with-notebooks", StringComparison.OrdinalIgnoreCase))
 {
     return NotesWithNotebooksWorkflow.Run(args);

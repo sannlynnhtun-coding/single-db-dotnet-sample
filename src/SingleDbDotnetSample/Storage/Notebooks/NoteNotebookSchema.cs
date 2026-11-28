@@ -34,11 +34,14 @@ internal static class NoteNotebookSchema
             return;
         }
 
+        new SqlSampleStore(client, SampleTable.Notebooks).EnsureTable();
+
         client.Execute("""
             UPDATE notes
             SET notebook_id = (
                 SELECT link.notebook_id
                 FROM notebook_notes AS link
+                JOIN notebooks AS notebook ON notebook.id = link.notebook_id
                 WHERE link.note_id = notes.id
             )
             WHERE id IN (SELECT note_id FROM notebook_notes)
@@ -58,11 +61,21 @@ internal static class NoteNotebookSchema
             return;
         }
 
+        var notebookIds = client.Query<BsonDocument>("SELECT $ FROM notebooks")
+            .Select(notebook => notebook["_id"].AsInt32)
+            .ToHashSet();
+
         foreach (var link in links)
         {
+            var notebookId = link["notebookId"].AsInt32;
+            if (!notebookIds.Contains(notebookId))
+            {
+                continue;
+            }
+
             client.Execute("UPDATE notes SET notebookId = @notebookId WHERE _id = @noteId", new
             {
-                notebookId = link["notebookId"].AsInt32,
+                notebookId,
                 noteId = link["_id"].AsInt32
             });
         }

@@ -125,7 +125,22 @@ flowchart TD
 
 ### Existing databases
 
-The notebook ID is stored on the note record. Directly deleting a note through `DatabaseClient` removes the assignment with it. The CLI migrates existing `notebook_notes` links to the notes they belong to and skips links whose note no longer exists. Reopening the database does not restore retired links.
+Before writing directly to an existing sample database with `DatabaseClient`, upgrade it once. For the default sample file, run the command from the same working directory you used to create the database.
+
+```sh
+dotnet run --project src/SingleDbDotnetSample -- sqlite upgrade
+```
+
+For a custom database path or a caller that writes from C#, use the client returned by the upgrade.
+
+```csharp
+using SingleDbDotnetSample.Storage;
+
+var db = NotebookDatabaseUpgrade.Upgrade(DatabaseProvider.Sqlite, "data/notes.sqlite.db");
+db.Execute("DELETE FROM notes WHERE id = $id", new { id = 7 });
+```
+
+Both entry points can be rerun safely. The upgrade keeps links only when both the note and notebook exist, then retires the old links. Once upgraded, directly deleting a note also removes its assignment. If a note ID was already reused through direct writes on the legacy schema, the old link contains only the ID and cannot distinguish the original note from its replacement.
 
 ## Move a note between notebooks
 
