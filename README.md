@@ -102,7 +102,7 @@ dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks unassign 42 7
 
 The IDs in `assign` and `unassign` are the notebook ID followed by the note ID. Assigning the note again moves it to the selected notebook. Listing returns notes in ID order and reports a missing notebook separately from an empty notebook. Unassigning removes the specified link and keeps the note available through the regular note commands. A missing link returns exit code 1. Deleting a note also removes its assignment. Empty the notebook by moving, unassigning, or deleting its notes before deleting it.
 
-The separate `notebook_notes` table or collection stores one entry per assigned note. Its key is the note ID. The CLI checks both records before writing an assignment and uses a transaction for relationship writes and deletes. This structure leaves existing `notes` and `notebooks` files readable without altering their record schemas.
+Each note has an optional notebook ID. The CLI checks both records before changing an assignment and uses a transaction for relationship changes.
 
 ```mermaid
 flowchart LR
@@ -122,6 +122,10 @@ flowchart TD
     Child -->|Missing| Failure
     Child -->|Found| Save["Apply the change and report its outcome"]
 ```
+
+### Existing databases
+
+The notebook ID is stored on the note record. Directly deleting a note through `DatabaseClient` removes the assignment with it. The CLI migrates existing `notebook_notes` links to the notes they belong to and skips links whose note no longer exists. Reopening the database does not restore retired links.
 
 ## Move a note between notebooks
 
@@ -205,7 +209,7 @@ public sealed class InventoryRow
 
 ### LiteDB
 
-LiteDB uses its [native SQL-like syntax](https://www.litedb.org/api/). Use `SELECT $` to return individual documents and `@name` for query parameters. Use `InsertDocument` to write typed values into any collection.
+LiteDB uses its [native SQL-like syntax](https://www.litedb.org/api/). Use `SELECT $` to return individual documents and `@name` for query parameters. Parameters can be supplied through an object, a string-keyed dictionary, or a BSON document. Missing parameters throw before the command runs. An explicit null remains a bound value. Use `InsertDocument` to write typed values into any collection.
 
 ```csharp
 using SingleDbDotnetSample.Storage;
@@ -236,3 +240,11 @@ public sealed class InventoryRow
 ```
 
 `Query<T>` buffers results before closing the database. `Execute` uses the engine's affected-record count when available. Each call opens its own database connection. Commands use the selected engine's syntax, including its rules for schema creation and parameters. Use parameters for values and keep identifiers such as table names in application-controlled command text.
+
+## Run the regression tests
+
+```sh
+dotnet test -c Release
+```
+
+The tests use temporary database files. They cover LiteDB parameter binding and note deletion, ID reuse, and legacy assignment migration on all four providers.

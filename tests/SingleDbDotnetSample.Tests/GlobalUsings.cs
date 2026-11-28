@@ -6,3 +6,5 @@ global using System.Diagnostics;
 global using System.IO;
 global using System.Threading.Tasks;
 global using Xunit;
+global using SqliteConnection = Microsoft.Data.Sqlite.SqliteConnection;
+global using TursoConnection = Turso.Data.Sqlite.SqliteConnection;

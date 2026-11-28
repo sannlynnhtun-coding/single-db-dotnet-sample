@@ -43,9 +43,6 @@ internal sealed class LiteDbDatabaseCommands(string path, LiteDatabase? active =
     public void InsertDocument<T>(string collection, T document) where T : class =>
         UseDatabase(database => database.GetCollection<T>(collection).Insert(document));
 
-    public void UpsertDocument<T>(string collection, T document) where T : class =>
-        UseDatabase(database => database.GetCollection<T>(collection).Upsert(document));
-
     #endregion
 
     public T InTransaction<T>(Func<IDatabaseCommands, T> work, Func<T, bool> shouldCommit)

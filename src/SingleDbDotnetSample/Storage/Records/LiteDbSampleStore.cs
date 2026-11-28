@@ -46,7 +46,10 @@ internal sealed class LiteDbSampleStore(DatabaseClient database, SampleTable tab
 
     public IReadOnlyList<SampleRecord> SaveAndList(SampleRecord note)
     {
-        database.UpsertDocument(table.Name, ToDocument(note));
+        if (!Update(note))
+        {
+            database.InsertDocument(table.Name, ToDocument(note));
+        }
 
         return List();
     }

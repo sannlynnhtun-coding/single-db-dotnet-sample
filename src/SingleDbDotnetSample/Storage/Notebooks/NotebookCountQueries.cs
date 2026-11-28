@@ -10,7 +10,7 @@ internal static class NotebookCountQueries
 
         if (database.Provider == DatabaseProvider.LiteDb)
         {
-            var counts = database.Client.Query<BsonDocument>("SELECT $ FROM notebook_notes")
+            var counts = database.Client.Query<BsonDocument>("SELECT $ FROM notes WHERE notebookId != null")
                 .GroupBy(link => link["notebookId"].AsInt32)
                 .ToDictionary(group => group.Key, group => group.LongCount());
 
@@ -28,12 +28,11 @@ internal static class NotebookCountQueries
         #region Count SQL assignment rows with a left join
 
         new SqlSampleStore(database.Client, SampleTable.Notebooks).EnsureTable();
-        NotebookAssignmentTable.Ensure(database.Client);
 
         return database.Client.Query<(int Id, string Title, long NoteCount)>("""
-            SELECT n.id, n.title, COUNT(a.note_id)
+            SELECT n.id, n.title, COUNT(a.id)
             FROM notebooks AS n
-            LEFT JOIN notebook_notes AS a ON a.notebook_id = n.id
+            LEFT JOIN notes AS a ON a.notebook_id = n.id
             GROUP BY n.id, n.title
             ORDER BY n.id
             """)

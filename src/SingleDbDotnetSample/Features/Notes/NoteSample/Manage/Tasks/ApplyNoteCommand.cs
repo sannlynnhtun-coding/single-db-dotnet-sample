@@ -13,7 +13,8 @@ internal static class ApplyNoteCommand
 
         return command.Action switch
         {
-            NoteAction.Create => Add(store, table, new SampleRecord(command.Id, command.Text!)),
+            NoteAction.Create => database.InTransaction(active =>
+                Add(active.CreateStore(table), table, new SampleRecord(command.Id, command.Text!))),
             NoteAction.Get => Find(store, table, command.Id),
             NoteAction.List => Result<IReadOnlyList<SampleRecord>>.Success(store.List()),
             NoteAction.ListUnassigned => database.InTransaction(active =>
@@ -52,7 +53,7 @@ internal static class ApplyNoteCommand
 
     private static Result<IReadOnlyList<SampleRecord>> Remove(SampleDatabase database, SampleTable table, int id)
     {
-        #region Keep record deletion and assignment cleanup together
+        #region Protect notebooks that still own notes
 
         return database.InTransaction(active =>
         {
@@ -69,10 +70,6 @@ internal static class ApplyNoteCommand
                 return Missing(table, id);
             }
 
-            if (table == SampleTable.Notes)
-            {
-                assignments.Remove(id);
-            }
 
             return Result<IReadOnlyList<SampleRecord>>.Success([]);
         });

@@ -63,8 +63,13 @@ internal sealed class SqlSampleStore(DatabaseClient database, SampleTable table)
         return List();
     }
 
-    internal void EnsureTable() =>
-        database.Execute($"CREATE TABLE IF NOT EXISTS {table.Name} (id INTEGER PRIMARY KEY, {table.ValueColumn} TEXT NOT NULL)");
+    internal void EnsureTable()
+    {
+        var assignmentColumn = table == SampleTable.Notes ? ", notebook_id INTEGER" : "";
+
+        database.Execute(
+            $"CREATE TABLE IF NOT EXISTS {table.Name} (id INTEGER PRIMARY KEY, {table.ValueColumn} TEXT NOT NULL{assignmentColumn})");
+    }
 
     #endregion
 }
