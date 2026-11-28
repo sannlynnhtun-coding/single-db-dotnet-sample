@@ -65,23 +65,78 @@ flowchart TD
     Store --> LiteDb["LiteDbNoteStore"]
 ```
 
-## Use the context from C#
+## Use the generic database client
 
-Reference `SingleDbDotnetSample.csproj` and import `SingleDbDotnetSample.Storage`. Choose one provider when creating the context.
+Reference `SingleDbDotnetSample.csproj` and import `SingleDbDotnetSample.Storage`. Pass a provider, a database file path, and native commands to `DatabaseClient`. The client contains no table or collection mappings.
+
+### Turso, SQLite, and DuckDB
+
+The SQL strategy calls [Dapper](https://github.com/DapperLib/Dapper). This example works with `DatabaseProvider.Turso`, `DatabaseProvider.Sqlite`, and `DatabaseProvider.DuckDb`. Use a separate file for each engine.
 
 ```csharp
 using SingleDbDotnetSample.Storage;
 
-var opened = NotesDbContext.Open("sqlite", "data");
-if (opened.IsFailure)
-{
-    Console.Error.WriteLine(opened.Error.Message);
-    return;
-}
+var db = new DatabaseClient(DatabaseProvider.Sqlite, "data/inventory.sqlite.db");
 
-var db = opened.Value;
-var created = db.Notes.Add(new Note(42, "First draft"));
-var note = db.Notes.Find(42);
+db.Execute("CREATE TABLE IF NOT EXISTS inventory (id INTEGER PRIMARY KEY, name VARCHAR NOT NULL)");
+db.Execute("CREATE TABLE IF NOT EXISTS audit_events (message VARCHAR NOT NULL)");
+
+var values = new
+{
+    id = 7,
+    name = "Notebook"
+};
+
+db.Execute("INSERT INTO inventory (id, name) VALUES ($id, $name)", values);
+
+var audit = new
+{
+    message = "Inventory item added"
+};
+
+db.Execute("INSERT INTO audit_events (message) VALUES ($message)", audit);
+
+var items = db.Query<InventoryRow>("SELECT id, name FROM inventory WHERE id = $id", values);
+var messages = db.Query<string>("SELECT message FROM audit_events");
+
+public sealed class InventoryRow
+{
+    public int Id { get; set; }
+
+    public string Name { get; set; } = "";
+}
 ```
 
-`NotesDbContext.Notes` has an EF Core-style context and collection API backed by `INoteSet`. Each write persists immediately. `Add` returns false on a duplicate ID, `Update` and `Remove` return false on a missing ID, and `Find` returns null on a missing ID. Use positive integer IDs. The context uses the sample's storage strategies directly. It has no EF Core dependency, change tracker, or `SaveChanges` method. A caller can also construct the context around its own `INoteSet` implementation.
+### LiteDB
+
+LiteDB uses its [native SQL-like syntax](https://www.litedb.org/api/). Use `SELECT $` to return individual documents and `@name` for query parameters. Use `InsertDocument` to write typed values into any collection.
+
+```csharp
+using SingleDbDotnetSample.Storage;
+
+var db = new DatabaseClient(DatabaseProvider.LiteDb, "data/inventory.litedb");
+db.InsertDocument("inventory", new InventoryRow
+{
+    Id = 7,
+    Name = "Notebook"
+});
+
+var values = new
+{
+    id = 7,
+    name = "Hardcover notebook"
+};
+
+db.Execute("UPDATE inventory SET Name = @name WHERE _id = @id", values);
+var items = db.Query<InventoryRow>("SELECT $ FROM inventory WHERE _id = @id", values);
+db.Execute("DELETE inventory WHERE _id = @id", values);
+
+public sealed class InventoryRow
+{
+    public int Id { get; set; }
+
+    public string Name { get; set; } = "";
+}
+```
+
+`Query<T>` buffers results before closing the database. `Execute` uses the engine's affected-record count when available. Each call opens its own database connection. Commands use the selected engine's syntax, including its rules for schema creation and parameters. Use parameters for values and keep identifiers such as table names in application-controlled command text.

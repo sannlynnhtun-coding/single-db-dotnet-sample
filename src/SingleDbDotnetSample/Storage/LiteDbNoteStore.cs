@@ -6,7 +6,7 @@ internal sealed class LiteDbNoteStore(string path) : INoteStore
     {
         #region Insert a new document and recognize duplicate IDs
 
-        using var database = Open();
+        using var database = DatabaseFile.OpenLiteDb(path);
         var collection = database.GetCollection<BsonDocument>("notes");
         try
         {
@@ -26,7 +26,7 @@ internal sealed class LiteDbNoteStore(string path) : INoteStore
     {
         #region Read one document by ID
 
-        using var database = Open();
+        using var database = DatabaseFile.OpenLiteDb(path);
         var document = database.GetCollection<BsonDocument>("notes").FindById(id);
 
         return document is null ? null : ToNote(document);
@@ -38,7 +38,7 @@ internal sealed class LiteDbNoteStore(string path) : INoteStore
     {
         #region Read the notes in ID order
 
-        using var database = Open();
+        using var database = DatabaseFile.OpenLiteDb(path);
 
         return List(database.GetCollection<BsonDocument>("notes"));
 
@@ -49,7 +49,7 @@ internal sealed class LiteDbNoteStore(string path) : INoteStore
     {
         #region Update an existing document
 
-        using var database = Open();
+        using var database = DatabaseFile.OpenLiteDb(path);
 
         return database.GetCollection<BsonDocument>("notes").Update(ToDocument(note));
 
@@ -60,7 +60,7 @@ internal sealed class LiteDbNoteStore(string path) : INoteStore
     {
         #region Delete a document by ID
 
-        using var database = Open();
+        using var database = DatabaseFile.OpenLiteDb(path);
 
         return database.GetCollection<BsonDocument>("notes").Delete(id);
 
@@ -71,7 +71,7 @@ internal sealed class LiteDbNoteStore(string path) : INoteStore
     {
         #region Upsert the demo document and read the notes
 
-        using var database = Open();
+        using var database = DatabaseFile.OpenLiteDb(path);
         var collection = database.GetCollection<BsonDocument>("notes");
         collection.Upsert(ToDocument(note));
 
@@ -81,16 +81,6 @@ internal sealed class LiteDbNoteStore(string path) : INoteStore
     }
 
     #region Open the database and map note documents
-
-    private LiteDatabase Open()
-    {
-        path.EnsureDatabaseDirectory();
-
-        return new LiteDatabase(new ConnectionString
-        {
-            Filename = path
-        });
-    }
 
     private static IReadOnlyList<Note> List(ILiteCollection<BsonDocument> collection) =>
         collection.Query()

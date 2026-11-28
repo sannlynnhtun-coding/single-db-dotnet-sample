@@ -1,9 +1,7 @@
 namespace SingleDbDotnetSample.Storage;
 
-internal abstract class SqlNoteStore(string path) : INoteStore
+internal sealed class SqlNoteStore(DatabaseProvider provider, string path) : INoteStore
 {
-    protected abstract DbConnection CreateConnection(string connectionString);
-
     #region Read and write notes
 
     public bool Add(Note note) =>
@@ -80,13 +78,7 @@ internal abstract class SqlNoteStore(string path) : INoteStore
     {
         #region Open the connection and ensure the schema exists
 
-        path.EnsureDatabaseDirectory();
-        var settings = new DbConnectionStringBuilder
-        {
-            ["Data Source"] = path
-        };
-
-        var connection = CreateConnection(settings.ConnectionString);
+        var connection = DatabaseFile.CreateSqlConnection(provider, path);
         try
         {
             connection.Open();

@@ -1,3 +1,4 @@
+global using Dapper;
 global using DuckDB.NET.Data;
 global using LiteDB;
 global using Shared;
@@ -12,5 +13,6 @@ global using System.Data.Common;
 global using System.Diagnostics.CodeAnalysis;
 global using System.IO;
 global using System.Linq;
+global using System.Reflection;
 global using SqliteConnection = Microsoft.Data.Sqlite.SqliteConnection;
 global using TursoConnection = Turso.Data.Sqlite.SqliteConnection;
