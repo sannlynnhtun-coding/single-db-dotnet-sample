@@ -13,11 +13,11 @@ internal sealed record NoteCommand(NoteAction Action, int Id = 0, string? Text =
 
 internal static class ParseNoteCommand
 {
-    public static Result<NoteCommand> Parse(string[] args)
+    public static Result<NoteCommand> Parse(string[] args, SampleTable table)
     {
         #region Resolve and validate the action
 
-        NoteAction? action = args[1].ToLowerInvariant() switch
+        NoteAction? action = args.FirstOrDefault()?.ToLowerInvariant() switch
         {
             "create" => NoteAction.Create,
             "get" => NoteAction.Get,
@@ -29,14 +29,14 @@ internal static class ParseNoteCommand
 
         if (action is null)
         {
-            return Invalid("Choose create, get, list, update, or delete.");
+            return Invalid(table, "Choose create, get, list, update, or delete.");
         }
 
         if (action == NoteAction.List)
         {
-            return args.Length == 2
+            return args.Length == 1
                 ? Result<NoteCommand>.Success(new NoteCommand(NoteAction.List))
-                : Invalid("The list command takes no additional arguments.");
+                : Invalid(table, "The list command takes no additional arguments.");
         }
 
         #endregion
@@ -44,20 +44,20 @@ internal static class ParseNoteCommand
         #region Validate the ID and note text
 
         var needsText = action is NoteAction.Create or NoteAction.Update;
-        if (args.Length != (needsText ? 4 : 3))
+        if (args.Length != (needsText ? 3 : 2))
         {
-            return Invalid(needsText ? "Supply an ID and quoted note text." : "Supply a note ID.");
+            return Invalid(table, needsText ? $"Supply an ID and quoted {table.ItemName} {table.ValueColumn}." : $"Supply a {table.ItemName} ID.");
         }
 
-        if (!int.TryParse(args[2], out var id) || id <= 0)
+        if (!int.TryParse(args[1], out var id) || id <= 0)
         {
-            return Invalid("The note ID must be a positive 32-bit integer.");
+            return Invalid(table, $"The {table.ItemName} ID must be a positive 32-bit integer.");
         }
 
-        var text = needsText ? args[3] : null;
+        var text = needsText ? args[2] : null;
         if (needsText && string.IsNullOrWhiteSpace(text))
         {
-            return Invalid("The note text must contain a non-whitespace character.");
+            return Invalid(table, $"The {table.ItemName} {table.ValueColumn} must contain a non-whitespace character.");
         }
 
         return Result<NoteCommand>.Success(new NoteCommand(action.Value, id, text));
@@ -67,8 +67,8 @@ internal static class ParseNoteCommand
 
     #region Report invalid command arguments
 
-    private static Result<NoteCommand> Invalid(string message) =>
-        Result<NoteCommand>.Failure(new Error("notes.usage", message));
+    private static Result<NoteCommand> Invalid(SampleTable table, string message) =>
+        Result<NoteCommand>.Failure(new Error($"{table.Name}.usage", message));
 
     #endregion
 }

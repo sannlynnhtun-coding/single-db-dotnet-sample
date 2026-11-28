@@ -6,7 +6,11 @@ internal static class NoteCommandWorkflow
     {
         #region Select the database strategy
 
-        var selection = SelectNoteStore.Select([args[0]]);
+        var table = string.Equals(args[1], "notebooks", StringComparison.OrdinalIgnoreCase)
+            ? SampleTable.Notebooks
+            : SampleTable.Notes;
+
+        var selection = SelectNoteStore.Select([args[0]], table);
         if (selection.IsFailure)
         {
             Console.Error.WriteLine($"Run: {selection.Error.Code}: {selection.Error.Message}");
@@ -18,7 +22,8 @@ internal static class NoteCommandWorkflow
 
         #region Validate the command before opening the database
 
-        var parsed = ParseNoteCommand.Parse(args);
+        var actionArgs = table == SampleTable.Notebooks ? args[2..] : args[1..];
+        var parsed = ParseNoteCommand.Parse(actionArgs, table);
         if (parsed.IsFailure)
         {
             Console.Error.WriteLine($"Run: {parsed.Error.Code}: {parsed.Error.Message}");
@@ -33,7 +38,7 @@ internal static class NoteCommandWorkflow
 
         #region Execute the command and display its outcome
 
-        var applied = ApplyNoteCommand.Apply(selection.Value, command);
+        var applied = ApplyNoteCommand.Apply(selection.Value, table, command);
         if (applied.IsFailure)
         {
             Console.Error.WriteLine($"Run: {applied.Error.Code}: {applied.Error.Message}");
@@ -43,11 +48,11 @@ internal static class NoteCommandWorkflow
 
         if (command.Action == NoteAction.Delete)
         {
-            Console.WriteLine($"Deleted note {command.Id}.");
+            Console.WriteLine($"Deleted {table.ItemName} {command.Id}.");
         }
         else if (command.Action == NoteAction.List && applied.Value.Count == 0)
         {
-            Console.WriteLine("No notes.");
+            Console.WriteLine($"No {table.Name}.");
         }
 
         foreach (var note in applied.Value)

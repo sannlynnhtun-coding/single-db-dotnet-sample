@@ -1,6 +1,6 @@
 # Single DB .NET sample
 
-Run the same note workflow on Turso, SQLite, LiteDB, or DuckDB. The console app selects one database per run and stores each provider's data in a separate local file.
+Manage notes and notebooks on Turso, SQLite, LiteDB, or DuckDB. The console app selects one database per run and stores each provider's data in a separate local file.
 
 ## Run the sample
 
@@ -39,30 +39,43 @@ dotnet run --project src/SingleDbDotnetSample -- sqlite delete 42
 
 `create` leaves an existing note intact and reports a conflict. `get`, `update`, and `delete` report a missing note when the ID does not exist. These outcomes exit with code 1. Invalid arguments exit with code 2. The provider-only command still runs the original demo.
 
+## Manage notebooks
+
+The `notebooks` table or LiteDB collection stores an integer ID and a title. It lives in the same provider file as `notes`, and each has its own IDs.
+
+```sh
+dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks create 42 "Project ideas"
+dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks get 42
+dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks list
+dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks update 42 "Project drafts"
+dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks delete 42
+```
+
+Use any of the four provider names. Notebooks use the same exit codes as notes.
+
 ## How the Strategy Pattern is used
 
-`NoteSampleWorkflow` validates the provider argument through `SelectNoteStore` and passes the resulting `INoteStore` to `SaveSampleNote`. Each strategy implements the same save-and-list operation. Turso, SQLite, and DuckDB share the parameterized SQL in `SqlNoteStore` and provide their own connections. LiteDB implements the operation through its document collection API.
+The CLI selects the provider, validates the action, and passes the command to the selected storage strategy. Both sample stores use the generic `DatabaseClient` for their queries and writes. `SqlSampleStore` shares parameterized SQL across Turso, SQLite, and DuckDB. `LiteDbSampleStore` uses native LiteDB queries and typed BSON writes. The selected sample table supplies fixed table and column names.
 
 ```mermaid
 flowchart TD
-    CLI["Run the sample"] --> Select["Select the database strategy"]
-    Select -->|Invalid input| Usage["Print usage and exit"]
-    Select -->|Supported provider| Save["Save and read the sample note"]
-    Save -->|Sample note found| Output["Print the ordered notes"]
-    Save -->|Sample note missing| Error["Report verification failure"]
+    CLI["Notes or notebooks command"] --> Validate["Select provider and validate action"]
+    Validate -->|Invalid input| Usage["Print the reason and exit"]
+    Validate -->|Valid input| Store["Run the selected store operation"]
+    Store -->|Conflict or missing record| Error["Print the reason and exit"]
+    Store -->|Success| Output["Print the result"]
 ```
 
 ```mermaid
 flowchart TD
-    Workflow["NoteSampleWorkflow"] --> Select["SelectNoteStore"]
-    Workflow --> Task["SaveSampleNote"]
-    Select --> Store["INoteStore"]
-    Task --> Store
-    Store --> Sql["SqlNoteStore"]
-    Sql --> Turso["TursoNoteStore"]
-    Sql --> Sqlite["SqliteNoteStore"]
-    Sql --> DuckDb["DuckDbNoteStore"]
-    Store --> LiteDb["LiteDbNoteStore"]
+    Workflow["NoteCommandWorkflow"] --> Task["ApplyNoteCommand"]
+    Task --> Store["ISampleStore"]
+    Store --> Sql["SqlSampleStore"]
+    Store --> Lite["LiteDbSampleStore"]
+    Sql --> Client["DatabaseClient"]
+    Lite --> Client
+    Client --> Dapper["Dapper for Turso, SQLite, and DuckDB"]
+    Client --> Native["Native LiteDB"]
 ```
 
 ## Use the generic database client
