@@ -25,6 +25,20 @@ Each run inserts or updates note ID 1, then prints the notes ordered by ID. Runn
 
 Turso runs in embedded mode without credentials. The path for each file is relative to the working directory.
 
+## Manage notes
+
+Set the provider to `turso`, `sqlite`, `litedb`, or `duckdb`. Use a positive integer ID and quote text containing spaces.
+
+```sh
+dotnet run --project src/SingleDbDotnetSample -- sqlite create 42 "First draft"
+dotnet run --project src/SingleDbDotnetSample -- sqlite get 42
+dotnet run --project src/SingleDbDotnetSample -- sqlite list
+dotnet run --project src/SingleDbDotnetSample -- sqlite update 42 "Revised draft"
+dotnet run --project src/SingleDbDotnetSample -- sqlite delete 42
+```
+
+`create` leaves an existing note intact and reports a conflict. `get`, `update`, and `delete` report a missing note when the ID does not exist. These outcomes exit with code 1. Invalid arguments exit with code 2. The provider-only command still runs the original demo.
+
 ## How the Strategy Pattern is used
 
 `NoteSampleWorkflow` validates the provider argument through `SelectNoteStore` and passes the resulting `INoteStore` to `SaveSampleNote`. Each strategy implements the same save-and-list operation. Turso, SQLite, and DuckDB share the parameterized SQL in `SqlNoteStore` and provide their own connections. LiteDB implements the operation through its document collection API.

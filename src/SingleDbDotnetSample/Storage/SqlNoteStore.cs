@@ -4,43 +4,67 @@ internal abstract class SqlNoteStore(string path) : INoteStore
 {
     protected abstract DbConnection CreateConnection(string connectionString);
 
+    #region Read and write notes
+
+    public bool Add(Note note) =>
+        Write("INSERT INTO notes (id, text) VALUES ($id, $text) ON CONFLICT (id) DO NOTHING", note.Id, note.Text);
+
+    public Note? Find(int id) => Read("SELECT id, text FROM notes WHERE id = $id", id).SingleOrDefault();
+
+    public IReadOnlyList<Note> List() => Read("SELECT id, text FROM notes ORDER BY id");
+
+    public bool Update(Note note) =>
+        Write("UPDATE notes SET text = $text WHERE id = $id", note.Id, note.Text);
+
+    public bool Remove(int id) => Write("DELETE FROM notes WHERE id = $id", id);
+
     public IReadOnlyList<Note> SaveAndList(Note note)
     {
-        #region Open the database and create the notes table
+        #region Upsert the demo note and read the notes
 
-        var settings = new DbConnectionStringBuilder
-        {
-            ["Data Source"] = path
-        };
-
-        using var connection = CreateConnection(settings.ConnectionString);
-        connection.Open();
-
-        using var create = connection.CreateCommand();
-        create.CommandText = "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL)";
-        create.ExecuteNonQuery();
-
-        #endregion
-
-        #region Save the note with parameters
-
-        using var save = connection.CreateCommand();
-        save.CommandText = """
+        Write("""
             INSERT INTO notes (id, text) VALUES ($id, $text)
             ON CONFLICT (id) DO UPDATE SET text = excluded.text
-            """;
-        save.BindParameter("id", note.Id);
-        save.BindParameter("text", note.Text);
-        save.ExecuteNonQuery();
+            """, note.Id, note.Text);
+
+        return List();
 
         #endregion
+    }
 
-        #region Read the notes in ID order
+    #endregion
 
-        using var query = connection.CreateCommand();
-        query.CommandText = "SELECT id, text FROM notes ORDER BY id";
+    private bool Write(string sql, int id, string? text = null)
+    {
+        #region Bind the values and execute the write
 
-        using var reader = query.ExecuteReader();
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.BindParameter("id", id);
+        if (text is not null)
+        {
+            command.BindParameter("text", text);
+        }
+
+        return command.ExecuteNonQuery() > 0;
+
+        #endregion
+    }
+
+    private IReadOnlyList<Note> Read(string sql, int? id = null)
+    {
+        #region Bind the optional ID and read the results
+
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        if (id is int noteId)
+        {
+            command.BindParameter("id", noteId);
+        }
+
+        using var reader = command.ExecuteReader();
         var notes = new List<Note>();
         while (reader.Read())
         {
@@ -48,6 +72,35 @@ internal abstract class SqlNoteStore(string path) : INoteStore
         }
 
         return notes;
+
+        #endregion
+    }
+
+    private DbConnection Open()
+    {
+        #region Open the connection and ensure the schema exists
+
+        var settings = new DbConnectionStringBuilder
+        {
+            ["Data Source"] = path
+        };
+
+        var connection = CreateConnection(settings.ConnectionString);
+        try
+        {
+            connection.Open();
+
+            using var create = connection.CreateCommand();
+            create.CommandText = "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL)";
+            create.ExecuteNonQuery();
+
+            return connection;
+        }
+        catch
+        {
+            connection.Dispose();
+            throw;
+        }
 
         #endregion
     }
