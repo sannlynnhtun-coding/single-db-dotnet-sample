@@ -1,4 +1,4 @@
-namespace SingleDbDotnetSample.Storage;
+namespace SingleDbDotnetSample.Storage.Records;
 
 internal sealed record SampleDatabase(DatabaseProvider Provider, DatabaseClient Client)
 {

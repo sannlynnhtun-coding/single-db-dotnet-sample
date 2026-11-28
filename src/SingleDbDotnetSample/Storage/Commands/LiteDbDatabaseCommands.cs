@@ -1,4 +1,4 @@
-namespace SingleDbDotnetSample.Storage;
+namespace SingleDbDotnetSample.Storage.Commands;
 
 internal sealed class LiteDbDatabaseCommands(string path, LiteDatabase? active = null) : IDatabaseCommands
 {

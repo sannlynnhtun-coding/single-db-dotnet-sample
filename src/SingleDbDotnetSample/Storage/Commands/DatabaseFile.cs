@@ -1,4 +1,4 @@
-namespace SingleDbDotnetSample.Storage;
+namespace SingleDbDotnetSample.Storage.Commands;
 
 internal static class DatabaseFile
 {

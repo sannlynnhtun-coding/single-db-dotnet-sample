@@ -1,4 +1,4 @@
-namespace SingleDbDotnetSample.Storage;
+namespace SingleDbDotnetSample.Storage.Records;
 
 internal sealed class SqlSampleStore(DatabaseClient database, SampleTable table) : ISampleStore
 {

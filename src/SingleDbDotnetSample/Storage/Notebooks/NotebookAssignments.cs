@@ -1,4 +1,4 @@
-namespace SingleDbDotnetSample.Storage;
+namespace SingleDbDotnetSample.Storage.Notebooks;
 
 internal sealed class NotebookAssignments(SampleDatabase database)
 {
