@@ -82,10 +82,15 @@ internal sealed class LiteDbNoteStore(string path) : INoteStore
 
     #region Open the database and map note documents
 
-    private LiteDatabase Open() => new(new ConnectionString
+    private LiteDatabase Open()
     {
-        Filename = path
-    });
+        path.EnsureDatabaseDirectory();
+
+        return new LiteDatabase(new ConnectionString
+        {
+            Filename = path
+        });
+    }
 
     private static IReadOnlyList<Note> List(ILiteCollection<BsonDocument> collection) =>
         collection.Query()

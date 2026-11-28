@@ -64,3 +64,24 @@ flowchart TD
     Sql --> DuckDb["DuckDbNoteStore"]
     Store --> LiteDb["LiteDbNoteStore"]
 ```
+
+## Use the context from C#
+
+Reference `SingleDbDotnetSample.csproj` and import `SingleDbDotnetSample.Storage`. Choose one provider when creating the context.
+
+```csharp
+using SingleDbDotnetSample.Storage;
+
+var opened = NotesDbContext.Open("sqlite", "data");
+if (opened.IsFailure)
+{
+    Console.Error.WriteLine(opened.Error.Message);
+    return;
+}
+
+var db = opened.Value;
+var created = db.Notes.Add(new Note(42, "First draft"));
+var note = db.Notes.Find(42);
+```
+
+`NotesDbContext.Notes` has an EF Core-style context and collection API backed by `INoteSet`. Each write persists immediately. `Add` returns false on a duplicate ID, `Update` and `Remove` return false on a missing ID, and `Find` returns null on a missing ID. Use positive integer IDs. The context uses the sample's storage strategies directly. It has no EF Core dependency, change tracker, or `SaveChanges` method. A caller can also construct the context around its own `INoteSet` implementation.

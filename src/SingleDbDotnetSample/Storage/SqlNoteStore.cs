@@ -80,6 +80,7 @@ internal abstract class SqlNoteStore(string path) : INoteStore
     {
         #region Open the connection and ensure the schema exists
 
+        path.EnsureDatabaseDirectory();
         var settings = new DbConnectionStringBuilder
         {
             ["Data Source"] = path

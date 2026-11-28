@@ -6,7 +6,7 @@ internal static class NoteCommandWorkflow
     {
         #region Select the database strategy
 
-        var selection = SelectNoteStore.Select([args[0]]);
+        var selection = NotesDbContext.Open(args[0]);
         if (selection.IsFailure)
         {
             Console.Error.WriteLine($"Run: {selection.Error.Code}: {selection.Error.Message}");
@@ -33,7 +33,7 @@ internal static class NoteCommandWorkflow
 
         #region Execute the command and display its outcome
 
-        var applied = ApplyNoteCommand.Apply(selection.Value, command);
+        var applied = ApplyNoteCommand.Apply(selection.Value.Notes, command);
         if (applied.IsFailure)
         {
             Console.Error.WriteLine($"Run: {applied.Error.Code}: {applied.Error.Message}");

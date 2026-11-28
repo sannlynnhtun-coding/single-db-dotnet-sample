@@ -1,18 +1,8 @@
 namespace SingleDbDotnetSample.Storage;
 
-internal interface INoteStore
+internal interface INoteStore : INoteSet
 {
-    #region Persist and query notes
-
-    bool Add(Note note);
-
-    Note? Find(int id);
-
-    IReadOnlyList<Note> List();
-
-    bool Update(Note note);
-
-    bool Remove(int id);
+    #region Support the original demo workflow
 
     IReadOnlyList<Note> SaveAndList(Note note);
 

@@ -6,7 +6,6 @@ internal static class SaveSampleNote
     {
         #region Save and verify the sample note
 
-        Directory.CreateDirectory("data");
         var sample = new Note(1, "A note from the single database sample.");
 
         var notes = store.SaveAndList(sample);

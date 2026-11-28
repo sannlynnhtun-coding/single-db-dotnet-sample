@@ -2,11 +2,9 @@ namespace SingleDbDotnetSample.Features.Notes.NoteSample.Manage.Tasks;
 
 internal static class ApplyNoteCommand
 {
-    public static Result<IReadOnlyList<Note>> Apply(INoteStore store, NoteCommand command)
+    public static Result<IReadOnlyList<Note>> Apply(INoteSet store, NoteCommand command)
     {
         #region Run the selected database operation
-
-        Directory.CreateDirectory("data");
 
         return command.Action switch
         {
@@ -23,22 +21,22 @@ internal static class ApplyNoteCommand
 
     #region Convert store outcomes to note results
 
-    private static Result<IReadOnlyList<Note>> Add(INoteStore store, Note note) =>
+    private static Result<IReadOnlyList<Note>> Add(INoteSet store, Note note) =>
         store.Add(note)
             ? Result<IReadOnlyList<Note>>.Success([note])
             : Result<IReadOnlyList<Note>>.Failure(new Error("notes.conflict", $"Note {note.Id} already exists."));
 
-    private static Result<IReadOnlyList<Note>> Find(INoteStore store, int id)
+    private static Result<IReadOnlyList<Note>> Find(INoteSet store, int id)
     {
         var note = store.Find(id);
 
         return note is null ? Missing(id) : Result<IReadOnlyList<Note>>.Success([note]);
     }
 
-    private static Result<IReadOnlyList<Note>> Update(INoteStore store, Note note) =>
+    private static Result<IReadOnlyList<Note>> Update(INoteSet store, Note note) =>
         store.Update(note) ? Result<IReadOnlyList<Note>>.Success([note]) : Missing(note.Id);
 
-    private static Result<IReadOnlyList<Note>> Remove(INoteStore store, int id) =>
+    private static Result<IReadOnlyList<Note>> Remove(INoteSet store, int id) =>
         store.Remove(id) ? Result<IReadOnlyList<Note>>.Success([]) : Missing(id);
 
     private static Result<IReadOnlyList<Note>> Missing(int id) =>

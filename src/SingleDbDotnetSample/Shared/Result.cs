@@ -1,8 +1,8 @@
 namespace Shared;
 
-internal sealed record Error(string Code, string Message);
+public sealed record Error(string Code, string Message);
 
-internal sealed class Result<T> where T : class
+public sealed class Result<T> where T : class
 {
     #region Represent success or failure
 
