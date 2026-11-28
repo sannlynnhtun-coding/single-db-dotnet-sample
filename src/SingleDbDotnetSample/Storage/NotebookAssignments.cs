@@ -72,6 +72,38 @@ internal sealed class NotebookAssignments(SampleDatabase database)
         #endregion
     }
 
+    public IReadOnlyList<SampleRecord> ListUnassignedNotes()
+    {
+        #region Read ordered notes that have no assignment
+
+        if (UsesDocuments)
+        {
+            var assignedIds = database.Client.Query<BsonDocument>("SELECT $ FROM notebook_notes")
+                .Select(link => link["_id"].AsInt32)
+                .ToHashSet();
+
+            return database.CreateStore(SampleTable.Notes)
+                .List()
+                .Where(note => !assignedIds.Contains(note.Id))
+                .ToArray();
+        }
+
+        EnsureTable();
+        new SqlSampleStore(database.Client, SampleTable.Notes).EnsureTable();
+
+        return database.Client.Query<(int Id, string Text)>("""
+            SELECT n.id, n.text
+            FROM notes AS n
+            LEFT JOIN notebook_notes AS a ON a.note_id = n.id
+            WHERE a.note_id IS NULL
+            ORDER BY n.id
+            """)
+            .Select(note => new SampleRecord(note.Id, note.Text))
+            .ToArray();
+
+        #endregion
+    }
+
     public bool HasNotes(int notebookId)
     {
         #region Check for an assignment before deleting a notebook

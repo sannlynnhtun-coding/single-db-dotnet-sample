@@ -5,6 +5,7 @@ internal enum NoteAction
     Create,
     Get,
     List,
+    ListUnassigned,
     Update,
     Delete
 }
@@ -22,6 +23,7 @@ internal static class ParseNoteCommand
             "create" => NoteAction.Create,
             "get" => NoteAction.Get,
             "list" => NoteAction.List,
+            "list-unassigned" when table == SampleTable.Notes => NoteAction.ListUnassigned,
             "update" => NoteAction.Update,
             "delete" => NoteAction.Delete,
             _ => null
@@ -29,14 +31,18 @@ internal static class ParseNoteCommand
 
         if (action is null)
         {
-            return Invalid(table, "Choose create, get, list, update, or delete.");
+            return Invalid(table, table == SampleTable.Notes
+                ? "Choose create, get, list, list-unassigned, update, or delete."
+                : "Choose create, get, list, update, or delete.");
         }
 
-        if (action == NoteAction.List)
+        if (action is NoteAction.List or NoteAction.ListUnassigned)
         {
+            var commandName = action == NoteAction.List ? "list" : "list-unassigned";
+
             return args.Length == 1
-                ? Result<NoteCommand>.Success(new NoteCommand(NoteAction.List))
-                : Invalid(table, "The list command takes no additional arguments.");
+                ? Result<NoteCommand>.Success(new NoteCommand(action.Value))
+                : Invalid(table, $"The {commandName} command takes no additional arguments.");
         }
 
         #endregion

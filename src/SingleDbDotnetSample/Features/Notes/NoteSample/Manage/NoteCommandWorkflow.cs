@@ -50,9 +50,10 @@ internal static class NoteCommandWorkflow
         {
             Console.WriteLine($"Deleted {table.ItemName} {command.Id}.");
         }
-        else if (command.Action == NoteAction.List && applied.Value.Count == 0)
+        else if (applied.Value.Count == 0)
         {
-            Console.WriteLine($"No {table.Name}.");
+            var label = command.Action == NoteAction.ListUnassigned ? "unassigned notes" : table.Name;
+            Console.WriteLine($"No {label}.");
         }
 
         foreach (var note in applied.Value)

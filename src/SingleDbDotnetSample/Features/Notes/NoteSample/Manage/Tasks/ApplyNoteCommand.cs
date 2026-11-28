@@ -16,6 +16,8 @@ internal static class ApplyNoteCommand
             NoteAction.Create => Add(store, table, new SampleRecord(command.Id, command.Text!)),
             NoteAction.Get => Find(store, table, command.Id),
             NoteAction.List => Result<IReadOnlyList<SampleRecord>>.Success(store.List()),
+            NoteAction.ListUnassigned => database.InTransaction(active =>
+                Result<IReadOnlyList<SampleRecord>>.Success(new NotebookAssignments(active).ListUnassignedNotes())),
             NoteAction.Update => Update(store, table, new SampleRecord(command.Id, command.Text!)),
             NoteAction.Delete => Remove(database, table, command.Id),
             _ => throw new ArgumentOutOfRangeException(nameof(command))

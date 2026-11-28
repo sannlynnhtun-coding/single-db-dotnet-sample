@@ -39,6 +39,16 @@ dotnet run --project src/SingleDbDotnetSample -- sqlite delete 42
 
 `create` leaves an existing note intact and reports a conflict. `get`, `update`, and `delete` report a missing note when the ID does not exist. These outcomes exit with code 1. Invalid arguments exit with code 2. The provider-only command still runs the original demo.
 
+## List unassigned notes
+
+Use `list-unassigned` to show notes that do not belong to any notebook, ordered by note ID.
+
+```sh
+dotnet run --project src/SingleDbDotnetSample -- sqlite list-unassigned
+```
+
+The result includes standalone notes and notes removed from a notebook with `unassign`. The regular `list` command shows all notes. If every note belongs to a notebook or the database is empty, `list-unassigned` prints `No unassigned notes.` and exits successfully.
+
 ## Manage notebooks
 
 The `notebooks` table or LiteDB collection stores an integer ID and a title. It lives in the same provider file as `notes`, and each has its own IDs.
