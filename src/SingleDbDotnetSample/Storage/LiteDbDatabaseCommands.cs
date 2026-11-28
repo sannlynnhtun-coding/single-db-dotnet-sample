@@ -1,6 +1,6 @@
 namespace SingleDbDotnetSample.Storage;
 
-internal sealed class LiteDbDatabaseCommands(string path) : IDatabaseCommands
+internal sealed class LiteDbDatabaseCommands(string path, LiteDatabase? active = null) : IDatabaseCommands
 {
     private readonly BsonMapper mapper = new()
     {
@@ -9,54 +9,91 @@ internal sealed class LiteDbDatabaseCommands(string path) : IDatabaseCommands
         EmptyStringToNull = false
     };
 
-    public IReadOnlyList<T> Query<T>(string command, object? parameters)
-    {
-        #region Map BSON results and buffer them before closing the file
-
-        var values = Bind(parameters);
-        using var database = DatabaseFile.OpenLiteDb(path, mapper);
-        using var reader = database.Execute(command, values);
-
-        var rows = new List<T>();
-        while (reader.Read())
+    public IReadOnlyList<T> Query<T>(string command, object? parameters) =>
+        UseDatabase(database =>
         {
-            rows.Add(mapper.Deserialize<T>(reader.Current));
+            #region Map BSON results before closing the reader
+
+            using var reader = database.Execute(command, Bind(parameters));
+            var rows = new List<T>();
+            while (reader.Read())
+            {
+                rows.Add(mapper.Deserialize<T>(reader.Current));
+            }
+
+            return rows;
+
+            #endregion
+        });
+
+    public int Execute(string command, object? parameters) =>
+        UseDatabase(database =>
+        {
+            #region Read the affected document count when available
+
+            using var reader = database.Execute(command, Bind(parameters));
+
+            return reader.Read() && reader.Current.IsInt32 ? reader.Current.AsInt32 : -1;
+
+            #endregion
+        });
+
+    #region Store typed BSON documents
+
+    public void InsertDocument<T>(string collection, T document) where T : class =>
+        UseDatabase(database => database.GetCollection<T>(collection).Insert(document));
+
+    public void UpsertDocument<T>(string collection, T document) where T : class =>
+        UseDatabase(database => database.GetCollection<T>(collection).Upsert(document));
+
+    #endregion
+
+    public T InTransaction<T>(Func<IDatabaseCommands, T> work)
+    {
+        #region Keep the document database open through commit or rollback
+
+        if (active is not null)
+        {
+            throw new InvalidOperationException("Nested database transactions are not supported.");
         }
 
-        return rows;
+        using var database = DatabaseFile.OpenLiteDb(path, mapper);
+        if (!database.BeginTrans())
+        {
+            throw new InvalidOperationException("LiteDB could not start a transaction.");
+        }
+
+        try
+        {
+            var result = work(new LiteDbDatabaseCommands(path, database));
+            if (!database.Commit())
+            {
+                throw new InvalidOperationException("LiteDB could not commit the transaction.");
+            }
+
+            return result;
+        }
+        catch
+        {
+            database.Rollback();
+            throw;
+        }
 
         #endregion
     }
 
-    public int Execute(string command, object? parameters)
+    private T UseDatabase<T>(Func<LiteDatabase, T> work)
     {
-        #region Read the affected document count when the engine returns one
+        #region Reuse the current database or open it for this command
 
-        var values = Bind(parameters);
-        using var database = DatabaseFile.OpenLiteDb(path, mapper);
-        using var reader = database.Execute(command, values);
-
-        return reader.Read() && reader.Current.IsInt32 ? reader.Current.AsInt32 : -1;
-
-        #endregion
-    }
-
-    public void InsertDocument<T>(string collection, T document) where T : class
-    {
-        #region Store the document as BSON without interpolating it into a command
+        if (active is not null)
+        {
+            return work(active);
+        }
 
         using var database = DatabaseFile.OpenLiteDb(path, mapper);
-        database.GetCollection<T>(collection).Insert(document);
 
-        #endregion
-    }
-
-    public void UpsertDocument<T>(string collection, T document) where T : class
-    {
-        #region Preserve LiteDB's atomic upsert for the demo
-
-        using var database = DatabaseFile.OpenLiteDb(path, mapper);
-        database.GetCollection<T>(collection).Upsert(document);
+        return work(database);
 
         #endregion
     }

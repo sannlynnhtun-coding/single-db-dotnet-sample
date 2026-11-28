@@ -53,6 +53,38 @@ dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks delete 42
 
 Use any of the four provider names. Notebooks use the same exit codes as notes.
 
+## Assign and list notebook notes
+
+Existing notes are unassigned until you attach them to a notebook. Create the notebook and note with the existing commands, then run:
+
+```sh
+dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks assign 42 7
+dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks notes 42
+```
+
+The IDs in `assign` are the notebook ID followed by the note ID. Assigning the note again moves it to the selected notebook. Listing returns notes in ID order and reports a missing notebook separately from an empty notebook. Deleting a note removes its assignment. A notebook with assigned notes cannot be deleted until its notes are moved or deleted.
+
+The separate `notebook_notes` table or collection stores one entry per assigned note. Its key is the note ID. The CLI checks both records before writing an assignment and uses a transaction for relationship writes and deletes. This structure leaves existing `notes` and `notebooks` files readable without altering their record schemas.
+
+```mermaid
+flowchart LR
+    User["CLI user"] --> Assign["Assign or move a note"]
+    User --> List["List notes in a notebook"]
+```
+
+```mermaid
+flowchart TD
+    Input["Notebook command"] --> Validate["Validate command and IDs"]
+    Validate -->|Invalid| Usage["Print usage and exit"]
+    Validate -->|Valid| Parent["Find the notebook"]
+    Parent -->|Missing| Failure["Report the missing record"]
+    Parent -->|Found| Action{"Command"}
+    Action -->|Notes| Read["Read and display assigned notes"]
+    Action -->|Assign| Child["Find the note"]
+    Child -->|Missing| Failure
+    Child -->|Found| Save["Save and confirm the assignment"]
+```
+
 ## How the Strategy Pattern is used
 
 The CLI selects the provider, validates the action, and passes the command to the selected storage strategy. Both sample stores use the generic `DatabaseClient` for their queries and writes. `SqlSampleStore` shares parameterized SQL across Turso, SQLite, and DuckDB. `LiteDbSampleStore` uses native LiteDB queries and typed BSON writes. The selected sample table supplies fixed table and column names.

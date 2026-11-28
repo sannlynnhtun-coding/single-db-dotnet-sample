@@ -2,7 +2,7 @@ namespace SingleDbDotnetSample.Storage;
 
 internal static class SampleStoreFactory
 {
-    public static Result<ISampleStore> Select(string provider, string directory, SampleTable table)
+    public static Result<SampleDatabase> Select(string provider, string directory)
     {
         #region Identify the provider and its existing database file
 
@@ -17,7 +17,7 @@ internal static class SampleStoreFactory
 
         if (database is null)
         {
-            return Result<ISampleStore>.Failure(new Error("provider.unknown", "Choose a supported database provider."));
+            return Result<SampleDatabase>.Failure(new Error("provider.unknown", "Choose a supported database provider."));
         }
 
         #endregion
@@ -26,11 +26,8 @@ internal static class SampleStoreFactory
 
         var (selectedProvider, file) = database.Value;
         var client = new DatabaseClient(selectedProvider, Path.Combine(directory, file));
-        ISampleStore store = selectedProvider == DatabaseProvider.LiteDb
-            ? new LiteDbSampleStore(client, table)
-            : new SqlSampleStore(client, table);
 
-        return Result<ISampleStore>.Success(store);
+        return Result<SampleDatabase>.Success(new SampleDatabase(selectedProvider, client));
 
         #endregion
     }

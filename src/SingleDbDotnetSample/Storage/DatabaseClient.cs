@@ -4,6 +4,11 @@ public sealed class DatabaseClient
 {
     private readonly IDatabaseCommands commands;
 
+    private DatabaseClient(IDatabaseCommands commands)
+    {
+        this.commands = commands;
+    }
+
     public DatabaseClient(DatabaseProvider provider, string databasePath)
     {
         #region Select the command strategy for this database file
@@ -29,6 +34,9 @@ public sealed class DatabaseClient
         commands.Execute(command, parameters);
 
     #endregion
+
+    internal T InTransaction<T>(Func<DatabaseClient, T> work) =>
+        commands.InTransaction(active => work(new DatabaseClient(active)));
 
     public void InsertDocument<T>(string collection, T document) where T : class
     {

@@ -2,6 +2,8 @@ global using Dapper;
 global using DuckDB.NET.Data;
 global using LiteDB;
 global using Shared;
+global using SingleDbDotnetSample.Features.Notes.NotebookNotes.Manage;
+global using SingleDbDotnetSample.Features.Notes.NotebookNotes.Manage.Tasks;
 global using SingleDbDotnetSample.Features.Notes.NoteSample.Manage;
 global using SingleDbDotnetSample.Features.Notes.NoteSample.Manage.Tasks;
 global using SingleDbDotnetSample.Features.Notes.NoteSample.Run;

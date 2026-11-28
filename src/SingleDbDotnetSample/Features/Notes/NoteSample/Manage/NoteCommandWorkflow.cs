@@ -10,7 +10,7 @@ internal static class NoteCommandWorkflow
             ? SampleTable.Notebooks
             : SampleTable.Notes;
 
-        var selection = SelectNoteStore.Select([args[0]], table);
+        var selection = SampleStoreFactory.Select(args[0], "data");
         if (selection.IsFailure)
         {
             Console.Error.WriteLine($"Run: {selection.Error.Code}: {selection.Error.Message}");

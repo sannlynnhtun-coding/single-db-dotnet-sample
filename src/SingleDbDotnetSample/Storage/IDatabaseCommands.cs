@@ -8,5 +8,7 @@ internal interface IDatabaseCommands
 
     int Execute(string command, object? parameters);
 
+    T InTransaction<T>(Func<IDatabaseCommands, T> work);
+
     #endregion
 }
