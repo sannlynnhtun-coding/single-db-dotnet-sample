@@ -60,15 +60,16 @@ Existing notes are unassigned until you attach them to a notebook. Create the no
 ```sh
 dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks assign 42 7
 dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks notes 42
+dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks unassign 42 7
 ```
 
-The IDs in `assign` are the notebook ID followed by the note ID. Assigning the note again moves it to the selected notebook. Listing returns notes in ID order and reports a missing notebook separately from an empty notebook. Deleting a note removes its assignment. A notebook with assigned notes cannot be deleted until its notes are moved or deleted.
+The IDs in `assign` and `unassign` are the notebook ID followed by the note ID. Assigning the note again moves it to the selected notebook. Listing returns notes in ID order and reports a missing notebook separately from an empty notebook. Unassigning removes the specified link and keeps the note available through the regular note commands. A missing link returns exit code 1. Deleting a note also removes its assignment. Empty the notebook by moving, unassigning, or deleting its notes before deleting it.
 
 The separate `notebook_notes` table or collection stores one entry per assigned note. Its key is the note ID. The CLI checks both records before writing an assignment and uses a transaction for relationship writes and deletes. This structure leaves existing `notes` and `notebooks` files readable without altering their record schemas.
 
 ```mermaid
 flowchart LR
-    User["CLI user"] --> Assign["Assign or move a note"]
+    User["CLI user"] --> Assign["Assign, move, or unassign a note"]
     User --> List["List notes in a notebook"]
 ```
 
@@ -80,9 +81,9 @@ flowchart TD
     Parent -->|Missing| Failure["Report the missing record"]
     Parent -->|Found| Action{"Command"}
     Action -->|Notes| Read["Read and display assigned notes"]
-    Action -->|Assign| Child["Find the note"]
+    Action -->|Assign or unassign| Child["Find the note"]
     Child -->|Missing| Failure
-    Child -->|Found| Save["Save and confirm the assignment"]
+    Child -->|Found| Save["Apply the change and report its outcome"]
 ```
 
 ## How the Strategy Pattern is used

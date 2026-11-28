@@ -43,7 +43,11 @@ internal static class NotebookNotesWorkflow
 
         if (command.NoteId is int noteId)
         {
-            Console.WriteLine($"Assigned note {noteId} to notebook {command.NotebookId}.");
+            var message = command.IsUnassign
+                ? $"Unassigned note {noteId} from notebook {command.NotebookId}."
+                : $"Assigned note {noteId} to notebook {command.NotebookId}.";
+
+            Console.WriteLine(message);
         }
         else if (applied.Value.Count == 0)
         {

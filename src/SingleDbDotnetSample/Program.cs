@@ -8,6 +8,7 @@ if (args.Length <= 1)
 if (args.Length >= 3 &&
     string.Equals(args[1], "notebooks", StringComparison.OrdinalIgnoreCase) &&
     (string.Equals(args[2], "assign", StringComparison.OrdinalIgnoreCase) ||
+     string.Equals(args[2], "unassign", StringComparison.OrdinalIgnoreCase) ||
      string.Equals(args[2], "notes", StringComparison.OrdinalIgnoreCase)))
 {
     return NotebookNotesWorkflow.Run(args);

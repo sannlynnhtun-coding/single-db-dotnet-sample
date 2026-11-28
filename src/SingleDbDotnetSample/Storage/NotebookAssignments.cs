@@ -93,6 +93,32 @@ internal sealed class NotebookAssignments(SampleDatabase database)
         #endregion
     }
 
+    public bool Unassign(int notebookId, int noteId)
+    {
+        #region Delete only the specified notebook and note link
+
+        var parameters = new
+        {
+            notebookId,
+            noteId
+        };
+
+        if (UsesDocuments)
+        {
+            return database.Client.Execute(
+                "DELETE notebook_notes WHERE _id = @noteId AND notebookId = @notebookId",
+                parameters) > 0;
+        }
+
+        EnsureTable();
+
+        return database.Client.Execute(
+            "DELETE FROM notebook_notes WHERE note_id = $noteId AND notebook_id = $notebookId",
+            parameters) > 0;
+
+        #endregion
+    }
+
     public void Remove(int noteId)
     {
         #region Remove a note's assignment when the note is deleted

@@ -30,7 +30,20 @@ internal static class ApplyNotebookNotesCommand
                     new Error("notes.missing", $"Note {noteId} was not found."));
             }
 
-            assignments.Assign(command.NotebookId, noteId);
+            if (command.IsUnassign)
+            {
+                var removed = assignments.Unassign(command.NotebookId, noteId);
+                if (!removed)
+                {
+                    return Result<IReadOnlyList<SampleRecord>>.Failure(new Error(
+                        "notebooks.assignment_missing",
+                        $"Note {noteId} is not assigned to notebook {command.NotebookId}."));
+                }
+            }
+            else
+            {
+                assignments.Assign(command.NotebookId, noteId);
+            }
 
             return Result<IReadOnlyList<SampleRecord>>.Success([]);
         });
