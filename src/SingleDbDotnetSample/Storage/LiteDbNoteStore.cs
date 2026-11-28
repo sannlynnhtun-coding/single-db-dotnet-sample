@@ -1,16 +1,14 @@
 namespace SingleDbDotnetSample.Storage;
 
-internal sealed class LiteDbNoteStore(string path) : INoteStore
+internal sealed class LiteDbNoteStore(DatabaseClient database) : INoteStore
 {
     public bool Add(Note note)
     {
         #region Insert a new document and recognize duplicate IDs
 
-        using var database = DatabaseFile.OpenLiteDb(path);
-        var collection = database.GetCollection<BsonDocument>("notes");
         try
         {
-            collection.Insert(ToDocument(note));
+            database.InsertDocument("notes", ToDocument(note));
 
             return true;
         }
@@ -22,72 +20,40 @@ internal sealed class LiteDbNoteStore(string path) : INoteStore
         #endregion
     }
 
-    public Note? Find(int id)
-    {
-        #region Read one document by ID
+    #region Read, update, and delete notes
 
-        using var database = DatabaseFile.OpenLiteDb(path);
-        var document = database.GetCollection<BsonDocument>("notes").FindById(id);
+    public Note? Find(int id) =>
+        database.Query<BsonDocument>("SELECT $ FROM notes WHERE _id = @id", new
+            {
+                id
+            })
+            .Select(ToNote)
+            .SingleOrDefault();
 
-        return document is null ? null : ToNote(document);
+    public IReadOnlyList<Note> List() =>
+        database.Query<BsonDocument>("SELECT $ FROM notes ORDER BY _id")
+            .Select(ToNote)
+            .ToArray();
 
-        #endregion
-    }
+    public bool Update(Note note) =>
+        database.Execute("UPDATE notes SET text = @Text WHERE _id = @Id", note) > 0;
 
-    public IReadOnlyList<Note> List()
-    {
-        #region Read the notes in ID order
-
-        using var database = DatabaseFile.OpenLiteDb(path);
-
-        return List(database.GetCollection<BsonDocument>("notes"));
-
-        #endregion
-    }
-
-    public bool Update(Note note)
-    {
-        #region Update an existing document
-
-        using var database = DatabaseFile.OpenLiteDb(path);
-
-        return database.GetCollection<BsonDocument>("notes").Update(ToDocument(note));
-
-        #endregion
-    }
-
-    public bool Remove(int id)
-    {
-        #region Delete a document by ID
-
-        using var database = DatabaseFile.OpenLiteDb(path);
-
-        return database.GetCollection<BsonDocument>("notes").Delete(id);
-
-        #endregion
-    }
+    public bool Remove(int id) =>
+        database.Execute("DELETE notes WHERE _id = @id", new
+        {
+            id
+        }) > 0;
 
     public IReadOnlyList<Note> SaveAndList(Note note)
     {
-        #region Upsert the demo document and read the notes
+        database.UpsertDocument("notes", ToDocument(note));
 
-        using var database = DatabaseFile.OpenLiteDb(path);
-        var collection = database.GetCollection<BsonDocument>("notes");
-        collection.Upsert(ToDocument(note));
-
-        return List(collection);
-
-        #endregion
+        return List();
     }
 
-    #region Open the database and map note documents
+    #endregion
 
-    private static IReadOnlyList<Note> List(ILiteCollection<BsonDocument> collection) =>
-        collection.Query()
-            .OrderBy("_id")
-            .ToList()
-            .Select(ToNote)
-            .ToArray();
+    #region Map the existing note document shape
 
     private static BsonDocument ToDocument(Note note) => new()
     {

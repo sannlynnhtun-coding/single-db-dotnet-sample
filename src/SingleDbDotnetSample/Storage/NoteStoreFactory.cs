@@ -9,10 +9,10 @@ internal static class NoteStoreFactory
         var location = Path.GetFullPath(directory);
         INoteStore? store = provider.ToLowerInvariant() switch
         {
-            "turso" => new SqlNoteStore(DatabaseProvider.Turso, Path.Combine(location, "notes.turso.db")),
-            "sqlite" => new SqlNoteStore(DatabaseProvider.Sqlite, Path.Combine(location, "notes.sqlite.db")),
-            "litedb" => new LiteDbNoteStore(Path.Combine(location, "notes.litedb")),
-            "duckdb" => new SqlNoteStore(DatabaseProvider.DuckDb, Path.Combine(location, "notes.duckdb")),
+            "turso" => new SqlNoteStore(new DatabaseClient(DatabaseProvider.Turso, Path.Combine(location, "notes.turso.db"))),
+            "sqlite" => new SqlNoteStore(new DatabaseClient(DatabaseProvider.Sqlite, Path.Combine(location, "notes.sqlite.db"))),
+            "litedb" => new LiteDbNoteStore(new DatabaseClient(DatabaseProvider.LiteDb, Path.Combine(location, "notes.litedb"))),
+            "duckdb" => new SqlNoteStore(new DatabaseClient(DatabaseProvider.DuckDb, Path.Combine(location, "notes.duckdb"))),
             _ => null
         };
 

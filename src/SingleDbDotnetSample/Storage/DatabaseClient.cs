@@ -43,4 +43,18 @@ public sealed class DatabaseClient
 
         #endregion
     }
+
+    internal void UpsertDocument<T>(string collection, T document) where T : class
+    {
+        #region Upsert a document through LiteDB
+
+        if (commands is not LiteDbDatabaseCommands liteDb)
+        {
+            throw new NotSupportedException("Use Execute with an upsert statement for SQL databases.");
+        }
+
+        liteDb.UpsertDocument(collection, document);
+
+        #endregion
+    }
 }

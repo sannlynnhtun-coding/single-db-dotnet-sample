@@ -51,6 +51,16 @@ internal sealed class LiteDbDatabaseCommands(string path) : IDatabaseCommands
         #endregion
     }
 
+    public void UpsertDocument<T>(string collection, T document) where T : class
+    {
+        #region Preserve LiteDB's atomic upsert for the demo
+
+        using var database = DatabaseFile.OpenLiteDb(path, mapper);
+        database.GetCollection<T>(collection).Upsert(document);
+
+        #endregion
+    }
+
     private BsonDocument Bind(object? parameters)
     {
         #region Preserve parameter names independently of BSON document mapping
