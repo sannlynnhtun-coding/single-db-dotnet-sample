@@ -15,7 +15,7 @@ internal sealed class SqlDatabaseCommands(
 
     #endregion
 
-    public T InTransaction<T>(Func<IDatabaseCommands, T> work)
+    public T InTransaction<T>(Func<IDatabaseCommands, T> work, Func<T, bool> shouldCommit)
     {
         #region Open a connection for the entire transaction
 
@@ -29,7 +29,10 @@ internal sealed class SqlDatabaseCommands(
 
         using var active = connection.BeginTransaction();
         var result = work(new SqlDatabaseCommands(provider, path, active));
-        active.Commit();
+        if (shouldCommit(result))
+        {
+            active.Commit();
+        }
 
         return result;
 

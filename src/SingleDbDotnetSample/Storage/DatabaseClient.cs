@@ -35,8 +35,8 @@ public sealed class DatabaseClient
 
     #endregion
 
-    internal T InTransaction<T>(Func<DatabaseClient, T> work) =>
-        commands.InTransaction(active => work(new DatabaseClient(active)));
+    internal T InTransaction<T>(Func<DatabaseClient, T> work, Func<T, bool> shouldCommit) =>
+        commands.InTransaction(active => work(new DatabaseClient(active)), shouldCommit);
 
     public void InsertDocument<T>(string collection, T document) where T : class
     {

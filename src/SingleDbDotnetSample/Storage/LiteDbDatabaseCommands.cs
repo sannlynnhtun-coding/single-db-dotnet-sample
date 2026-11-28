@@ -48,7 +48,7 @@ internal sealed class LiteDbDatabaseCommands(string path, LiteDatabase? active =
 
     #endregion
 
-    public T InTransaction<T>(Func<IDatabaseCommands, T> work)
+    public T InTransaction<T>(Func<IDatabaseCommands, T> work, Func<T, bool> shouldCommit)
     {
         #region Keep the document database open through commit or rollback
 
@@ -66,6 +66,13 @@ internal sealed class LiteDbDatabaseCommands(string path, LiteDatabase? active =
         try
         {
             var result = work(new LiteDbDatabaseCommands(path, database));
+            if (!shouldCommit(result))
+            {
+                database.Rollback();
+
+                return result;
+            }
+
             if (!database.Commit())
             {
                 throw new InvalidOperationException("LiteDB could not commit the transaction.");

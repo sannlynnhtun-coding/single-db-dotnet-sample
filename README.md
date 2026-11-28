@@ -53,6 +53,17 @@ dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks delete 42
 
 Use any of the four provider names. Notebooks use the same exit codes as notes.
 
+## Create a note in a notebook
+
+After creating a notebook, use its ID followed by a new note ID and the quoted note text.
+
+```sh
+dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks create-note 42 7 "Investigate query performance"
+dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks notes 42
+```
+
+`create-note` creates the note and its link in one `DatabaseClient` transaction. The notebook must exist, and the note ID must be unused across the database. A missing notebook or duplicate note ID returns exit code 1 without changing an existing note or assignment.
+
 ## Assign and list notebook notes
 
 Existing notes are unassigned until you attach them to a notebook. Create the notebook and note with the existing commands, then run:

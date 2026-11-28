@@ -8,11 +8,11 @@ internal sealed record SampleDatabase(DatabaseProvider Provider, DatabaseClient 
         ? new LiteDbSampleStore(Client, table)
         : new SqlSampleStore(Client, table);
 
-    public T InTransaction<T>(Func<SampleDatabase, T> work) =>
+    public Result<T> InTransaction<T>(Func<SampleDatabase, Result<T>> work) where T : class =>
         Client.InTransaction(active => work(this with
         {
             Client = active
-        }));
+        }), result => result.IsSuccess);
 
     #endregion
 }
