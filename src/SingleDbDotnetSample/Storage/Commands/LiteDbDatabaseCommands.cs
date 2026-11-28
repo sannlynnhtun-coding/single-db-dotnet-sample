@@ -14,7 +14,7 @@ internal sealed class LiteDbDatabaseCommands(string path, LiteDatabase? active =
         {
             #region Map BSON results before closing the reader
 
-            using var reader = database.Execute(command, Bind(parameters));
+            using var reader = database.Execute(command, LiteDbParameters.Bind(command, parameters, mapper));
             var rows = new List<T>();
             while (reader.Read())
             {
@@ -31,7 +31,7 @@ internal sealed class LiteDbDatabaseCommands(string path, LiteDatabase? active =
         {
             #region Read the affected document count when available
 
-            using var reader = database.Execute(command, Bind(parameters));
+            using var reader = database.Execute(command, LiteDbParameters.Bind(command, parameters, mapper));
 
             return reader.Read() && reader.Current.IsInt32 ? reader.Current.AsInt32 : -1;
 
@@ -101,35 +101,6 @@ internal sealed class LiteDbDatabaseCommands(string path, LiteDatabase? active =
         using var database = DatabaseFile.OpenLiteDb(path, mapper);
 
         return work(database);
-
-        #endregion
-    }
-
-    private BsonDocument Bind(object? parameters)
-    {
-        #region Preserve parameter names independently of BSON document mapping
-
-        if (parameters is BsonDocument document)
-        {
-            return document;
-        }
-
-        var values = new BsonDocument();
-        if (parameters is null)
-        {
-            return values;
-        }
-
-        foreach (var property in parameters.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public))
-        {
-            if (property.GetMethod?.IsPublic == true && property.GetIndexParameters().Length == 0)
-            {
-                var value = property.GetValue(parameters);
-                values[property.Name] = value is null ? BsonValue.Null : mapper.Serialize(value.GetType(), value);
-            }
-        }
-
-        return values;
 
         #endregion
     }
