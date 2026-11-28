@@ -4,6 +4,8 @@ global using LiteDB;
 global using Shared;
 global using SingleDbDotnetSample.Features.Notes.NotebookNotes.CreateNote;
 global using SingleDbDotnetSample.Features.Notes.NotebookNotes.CreateNote.Tasks;
+global using SingleDbDotnetSample.Features.Notes.NotebookNotes.ListCounts;
+global using SingleDbDotnetSample.Features.Notes.NotebookNotes.ListCounts.Tasks;
 global using SingleDbDotnetSample.Features.Notes.NotebookNotes.Manage;
 global using SingleDbDotnetSample.Features.Notes.NotebookNotes.Manage.Tasks;
 global using SingleDbDotnetSample.Features.Notes.NotebookNotes.MoveNote;

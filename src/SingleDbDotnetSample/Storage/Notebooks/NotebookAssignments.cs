@@ -19,7 +19,7 @@ internal sealed class NotebookAssignments(SampleDatabase database)
             return;
         }
 
-        EnsureTable();
+        NotebookAssignmentTable.Ensure(database.Client);
         database.Client.Execute("""
             INSERT INTO notebook_notes (note_id, notebook_id) VALUES ($noteId, $notebookId)
             ON CONFLICT (note_id) DO UPDATE SET notebook_id = excluded.notebook_id
@@ -53,7 +53,7 @@ internal sealed class NotebookAssignments(SampleDatabase database)
                 .ToArray();
         }
 
-        EnsureTable();
+        NotebookAssignmentTable.Ensure(database.Client);
         new SqlSampleStore(database.Client, SampleTable.Notes).EnsureTable();
 
         return database.Client.Query<(int Id, string Text)>("""
@@ -88,7 +88,7 @@ internal sealed class NotebookAssignments(SampleDatabase database)
                 .ToArray();
         }
 
-        EnsureTable();
+        NotebookAssignmentTable.Ensure(database.Client);
         new SqlSampleStore(database.Client, SampleTable.Notes).EnsureTable();
 
         return database.Client.Query<(int Id, string Text)>("""
@@ -113,7 +113,7 @@ internal sealed class NotebookAssignments(SampleDatabase database)
             return ReadDocumentLinks(notebookId).Count > 0;
         }
 
-        EnsureTable();
+        NotebookAssignmentTable.Ensure(database.Client);
 
         return database.Client.Query<int>(
             "SELECT note_id FROM notebook_notes WHERE notebook_id = $notebookId LIMIT 1",
@@ -143,7 +143,7 @@ internal sealed class NotebookAssignments(SampleDatabase database)
                 parameters) > 0;
         }
 
-        EnsureTable();
+        NotebookAssignmentTable.Ensure(database.Client);
 
         return database.Client.Execute("""
             UPDATE notebook_notes
@@ -171,7 +171,7 @@ internal sealed class NotebookAssignments(SampleDatabase database)
                 parameters) > 0;
         }
 
-        EnsureTable();
+        NotebookAssignmentTable.Ensure(database.Client);
 
         return database.Client.Execute(
             "DELETE FROM notebook_notes WHERE note_id = $noteId AND notebook_id = $notebookId",
@@ -196,27 +196,19 @@ internal sealed class NotebookAssignments(SampleDatabase database)
             return;
         }
 
-        EnsureTable();
+        NotebookAssignmentTable.Ensure(database.Client);
         database.Client.Execute("DELETE FROM notebook_notes WHERE note_id = $noteId", parameters);
 
         #endregion
     }
 
-    #region Query the assignment collection and initialize the SQL table
+    #region Query the assignment collection
 
     private IReadOnlyList<BsonDocument> ReadDocumentLinks(int notebookId) =>
         database.Client.Query<BsonDocument>("SELECT $ FROM notebook_notes WHERE notebookId = @notebookId", new
         {
             notebookId
         });
-
-    private void EnsureTable() =>
-        database.Client.Execute("""
-            CREATE TABLE IF NOT EXISTS notebook_notes (
-                note_id INTEGER PRIMARY KEY,
-                notebook_id INTEGER NOT NULL
-            )
-            """);
 
     #endregion
 }

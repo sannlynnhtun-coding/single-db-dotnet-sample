@@ -12,6 +12,9 @@ if (args.Length >= 3 && string.Equals(args[1], "notebooks", StringComparison.Ord
         case "create-note":
             return CreateNotebookNoteWorkflow.Run(args);
 
+        case "list-counts":
+            return NotebookCountsWorkflow.Run(args);
+
         case "move":
             return MoveNotebookNoteWorkflow.Run(args);
 

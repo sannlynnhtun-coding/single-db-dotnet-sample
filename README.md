@@ -63,6 +63,14 @@ dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks delete 42
 
 Use any of the four provider names. Notebooks use the same exit codes as notes.
 
+## List notebooks with note counts
+
+```sh
+dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks list-counts
+```
+
+Each line shows the notebook ID, title, and count of currently assigned notes, ordered by notebook ID. Empty notebooks show `(notes: 0)`, and an empty database prints `No notebooks.` Unassigned notes are excluded from the counts. The existing `notebooks list` command still prints only notebook IDs and titles.
+
 ## Create a note in a notebook
 
 After creating a notebook, use its ID followed by a new note ID and the quoted note text.
@@ -142,6 +150,8 @@ flowchart TD
     Client --> Dapper["Dapper for Turso, SQLite, and DuckDB"]
     Client --> Native["Native LiteDB"]
 ```
+
+The public database client and provider enum live at the root of `Storage`. The `Commands` folder contains provider command strategies, `Records` contains the sample CRUD stores, and `Notebooks` contains assignment and count queries.
 
 ## Use the generic database client
 
