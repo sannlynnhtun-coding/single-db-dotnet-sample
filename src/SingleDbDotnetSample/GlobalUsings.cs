@@ -1,1 +1,14 @@
+global using DuckDB.NET.Data;
+global using LiteDB;
+global using Shared;
+global using SingleDbDotnetSample.Features.Notes.NoteSample.Run;
+global using SingleDbDotnetSample.Features.Notes.NoteSample.Run.Tasks;
+global using SingleDbDotnetSample.Storage;
 global using System;
+global using System.Collections.Generic;
+global using System.Data.Common;
+global using System.Diagnostics.CodeAnalysis;
+global using System.IO;
+global using System.Linq;
+global using SqliteConnection = Microsoft.Data.Sqlite.SqliteConnection;
+global using TursoConnection = Turso.Data.Sqlite.SqliteConnection;

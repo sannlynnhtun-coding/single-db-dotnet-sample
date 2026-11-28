@@ -1,5 +1,5 @@
-#region Display the sample name
+#region Run the note sample
 
-Console.WriteLine("Single DB .NET sample");
+return NoteSampleWorkflow.Run(args);
 
 #endregion
