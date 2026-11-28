@@ -93,6 +93,35 @@ internal sealed class NotebookAssignments(SampleDatabase database)
         #endregion
     }
 
+    public bool Move(int sourceId, int destinationId, int noteId)
+    {
+        #region Update the assignment only if the source still matches
+
+        var parameters = new
+        {
+            sourceId,
+            destinationId,
+            noteId
+        };
+
+        if (UsesDocuments)
+        {
+            return database.Client.Execute(
+                "UPDATE notebook_notes SET notebookId = @destinationId WHERE _id = @noteId AND notebookId = @sourceId",
+                parameters) > 0;
+        }
+
+        EnsureTable();
+
+        return database.Client.Execute("""
+            UPDATE notebook_notes
+            SET notebook_id = $destinationId
+            WHERE note_id = $noteId AND notebook_id = $sourceId
+            """, parameters) > 0;
+
+        #endregion
+    }
+
     public bool Unassign(int notebookId, int noteId)
     {
         #region Delete only the specified notebook and note link

@@ -97,6 +97,17 @@ flowchart TD
     Child -->|Found| Save["Apply the change and report its outcome"]
 ```
 
+## Move a note between notebooks
+
+Use the source notebook ID, the destination notebook ID, and the note ID in that order.
+
+```sh
+dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks move 42 84 7
+dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks notes 84
+```
+
+Both notebooks must exist and have different IDs. The note must currently belong to the source notebook. The command updates only the assignment in a `DatabaseClient` transaction. Missing records or a mismatched source return exit code 1 and leave the assignment as it was. Invalid arguments return exit code 2.
+
 ## How the Strategy Pattern is used
 
 The CLI selects the provider, validates the action, and passes the command to the selected storage strategy. Both sample stores use the generic `DatabaseClient` for their queries and writes. `SqlSampleStore` shares parameterized SQL across Turso, SQLite, and DuckDB. `LiteDbSampleStore` uses native LiteDB queries and typed BSON writes. The selected sample table supplies fixed table and column names.

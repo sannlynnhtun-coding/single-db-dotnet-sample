@@ -6,6 +6,8 @@ global using SingleDbDotnetSample.Features.Notes.NotebookNotes.CreateNote;
 global using SingleDbDotnetSample.Features.Notes.NotebookNotes.CreateNote.Tasks;
 global using SingleDbDotnetSample.Features.Notes.NotebookNotes.Manage;
 global using SingleDbDotnetSample.Features.Notes.NotebookNotes.Manage.Tasks;
+global using SingleDbDotnetSample.Features.Notes.NotebookNotes.MoveNote;
+global using SingleDbDotnetSample.Features.Notes.NotebookNotes.MoveNote.Tasks;
 global using SingleDbDotnetSample.Features.Notes.NoteSample.Manage;
 global using SingleDbDotnetSample.Features.Notes.NoteSample.Manage.Tasks;
 global using SingleDbDotnetSample.Features.Notes.NoteSample.Run;
