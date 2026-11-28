@@ -75,8 +75,8 @@ internal static partial class LiteDbParameters
     private static BsonValue Serialize(object? value, BsonMapper mapper) =>
         value is null or DBNull ? BsonValue.Null : mapper.Serialize(value.GetType(), value);
 
-    // LiteDB treats @ followed immediately by a word or integer as a parameter.
-    [GeneratedRegex("""--[^\n]*|'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|@(?<name>(?:[\p{L}_]|\$(?=[\p{L}_$]))[\p{L}\p{Nd}_$]*|[0-9]+)""")]
+    // LiteDB skips line comments while looking for a parameter name after @.
+    [GeneratedRegex("""--[^\n]*|'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|@(?:--[^\n]*\n)*(?<name>(?:[\p{L}_]|\$(?=[\p{L}_$]))[\p{L}\p{Nd}_$]*|[0-9]+)""")]
     private static partial Regex ParameterTokens();
 
     #endregion
