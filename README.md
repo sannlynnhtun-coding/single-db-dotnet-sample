@@ -153,32 +153,37 @@ dotnet run --project src/SingleDbDotnetSample -- sqlite notebooks notes 84
 
 Both notebooks must exist and have different IDs. The note must currently belong to the source notebook. The command updates only the assignment in a `DatabaseClient` transaction. Missing records or a mismatched source return exit code 1 and leave the assignment as it was. Invalid arguments return exit code 2.
 
-## How the Strategy Pattern is used
-
-The CLI selects the provider, validates the action, and passes the command to the selected storage strategy. Both sample stores use the generic `DatabaseClient` for their queries and writes. `SqlSampleStore` shares parameterized SQL across Turso, SQLite, and DuckDB. `LiteDbSampleStore` uses native LiteDB queries and typed BSON writes. The selected sample table supplies fixed table and column names.
+## CLI workflow
 
 ```mermaid
 flowchart TD
-    CLI["Notes or notebooks command"] --> Validate["Select provider and validate action"]
-    Validate -->|Invalid input| Usage["Print the reason and exit"]
-    Validate -->|Valid input| Store["Run the selected store operation"]
-    Store -->|Conflict or missing record| Error["Print the reason and exit"]
-    Store -->|Success| Output["Print the result"]
+    Input["CLI arguments"] --> Route["Choose the command"]
+    Route --> Validate["Select provider and validate arguments"]
+    Validate -->|Invalid| Usage["Report usage and exit 2"]
+    Validate -->|Valid| Work["Run the command's storage operation"]
+    Work -->|Expected failure| Failed["Report the reason and exit 1"]
+    Work -->|Success| Output["Print the result and exit 0"]
 ```
+
+## Storage workflow
 
 ```mermaid
 flowchart TD
-    Workflow["NoteCommandWorkflow"] --> Task["ApplyNoteCommand"]
-    Task --> Store["ISampleStore"]
-    Store --> Sql["SqlSampleStore"]
-    Store --> Lite["LiteDbSampleStore"]
-    Sql --> Client["DatabaseClient"]
-    Lite --> Client
-    Client --> Dapper["Dapper for Turso, SQLite, and DuckDB"]
-    Client --> Native["Native LiteDB"]
+    Task["Command task"] --> Sample["SampleDatabase"]
+    Sample -->|Simple CRUD| Store["Sample store"]
+    Sample -->|Upgrade or transactional operation| Transaction["Open transaction and ensure notebook schema"]
+    Transaction --> Action["Run operation and commit on success"]
+    Store --> Client["DatabaseClient"]
+    Action --> Client
+    Client --> Sql["Shared Dapper commands"]
+    Sql --> Turso["Turso connection"]
+    Sql --> Sqlite["SQLite connection"]
+    Sql --> DuckDb["DuckDB connection"]
+    Client --> Lite["LiteDB commands"]
 ```
 
-The public database client and provider enum live at the root of `Storage`. The `Commands` folder contains provider command strategies, `Records` contains the sample CRUD stores, and `Notebooks` contains assignment and count queries.
+Each CLI workflow owns its output and exit codes. Tasks apply the operation's rules and return a result. Provider selection happens in `DatabaseClient`, and the three SQL providers share query, execution, and transaction handling.
+
 
 ## Use the generic database client
 
