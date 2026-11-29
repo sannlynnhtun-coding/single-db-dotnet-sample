@@ -21,52 +21,54 @@ Directory.CreateDirectory("data");
 
 #endregion
 
-#region Call the notebook service
+#region Follow one notebook from creation to deletion
+
+const int notebookId = 1;
+const int emptyNotebookId = 2;
 
 var database = new Database(provider);
 var notebooks = new NotebookService(database);
+var notes = new NoteService(database);
 notebooks.Initialize();
 
-notebooks.Create(new Notebook(1, "Projects"));
-notebooks.Update(new Notebook(1, "Work projects"));
-Console.WriteLine($"Updated notebook: {notebooks.Get(1)}");
+notebooks.CreateWithNotes(new Notebook(notebookId, "Ideas"), [(1, "First idea")]);
+Console.WriteLine($"Created notebook {notebookId} with its first note.");
 
-notebooks.CreateMany([new Notebook(3, "Reading"), new Notebook(4, "Archive")]);
-notebooks.Delete(1);
+notebooks.UpdateWithNotes(new Notebook(notebookId, "Refined ideas"), [(1, "Refined idea")]);
+Console.WriteLine($"Updated notebook {notebookId} and note 1.");
 
-foreach (var notebook in notebooks.List())
+var entry = notebooks.GetWithNotes(notebookId);
+if (entry is null)
 {
-    Console.WriteLine($"{notebook.Id}: {notebook.Title}");
+    throw new InvalidOperationException($"Notebook {notebookId} was not found after updating it.");
 }
 
-#endregion
-
-#region Create a notebook with notes, then manage its notes
-
-var notes = new NoteService(database);
-
-notebooks.CreateWithNotes(new Notebook(2, "Ideas"), [(1, "First idea")]);
-notebooks.UpdateWithNotes(new Notebook(2, "Refined ideas"), [(1, "Refined idea")]);
-notes.Create(new Note(2, 2, "Temporary note"));
-notes.Delete(2, 2);
-
-foreach (var entry in notebooks.ListWithNotes())
+Console.WriteLine($"Notebook {entry.Notebook.Id}: {entry.Notebook.Title}");
+foreach (var note in entry.Notes)
 {
-    Console.WriteLine($"{entry.Notebook.Title}: {entry.Notes.Count} note(s)");
-    foreach (var note in entry.Notes)
-    {
-        Console.WriteLine($"Notebook {entry.Notebook.Id}, note {note.Id}: {note.Text}");
-    }
+    Console.WriteLine($"  Note {note.Id}: {note.Text}");
 }
 
+notebooks.Create(new Notebook(emptyNotebookId, "Reading"));
 foreach (var notebook in notebooks.ListWithNoteCounts())
 {
     Console.WriteLine($"{notebook.Id}: {notebook.Title} (notes: {notebook.NoteCount})");
 }
 
-notebooks.DeleteWithNotes(2);
-Console.WriteLine("Deleted notebook 2 and its notes.");
+notebooks.DeleteWithNotes(notebookId);
+if (notebooks.Get(notebookId) is not null || notes.List(notebookId).Count != 0)
+{
+    throw new InvalidOperationException($"Notebook {notebookId} or its notes remained after deletion.");
+}
 
+var remainingTitle = notebooks.Get(emptyNotebookId);
+if (remainingTitle is null || notes.List(emptyNotebookId).Count != 0)
+{
+    throw new InvalidOperationException($"Notebook {emptyNotebookId} did not remain empty.");
+}
+
+Console.WriteLine($"Deleted notebook {notebookId} and its notes.");
+Console.WriteLine($"Notebook {emptyNotebookId} remains empty: {remainingTitle}.");
 Console.WriteLine($"Database file: {path}");
 
 return 0;
