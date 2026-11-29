@@ -32,6 +32,21 @@ internal sealed class NotebookService(Database database)
 
     #endregion
 
+    #region Create a notebook and its notes in a single transaction
+
+    public void CreateWithNotes(Notebook notebook, IEnumerable<(int Id, string Text)> notes) =>
+        database.InTransaction((connection, transaction) =>
+        {
+            connection.Execute(Insert, notebook, transaction);
+
+            foreach (var note in notes)
+            {
+                connection.Execute(NoteService.Insert, new Note(note.Id, notebook.Id, note.Text), transaction);
+            }
+        });
+
+    #endregion
+
     #region Create multiple notebooks in a single transaction
 
     public void CreateMany(IEnumerable<Notebook> notebooks) =>

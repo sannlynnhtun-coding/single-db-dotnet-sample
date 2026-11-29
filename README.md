@@ -16,3 +16,5 @@ Use `turso`, `sqlite`, or `duckdb`. SQLite is the default. Each run creates a ne
 The demo creates a notebook, updates and reads it, inserts two more in a transaction, deletes the original, and prints the remaining notebooks.
 
 NoteService manages notes inside a notebook. A note must reference an existing notebook. Delete its notes before deleting the notebook.
+
+NotebookService.CreateWithNotes creates a notebook and its notes in one transaction. If a note insert fails, the entire operation rolls back.

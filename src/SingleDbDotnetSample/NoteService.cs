@@ -2,6 +2,8 @@ namespace SingleDbDotnetSample;
 
 internal sealed class NoteService(Database database)
 {
+    internal const string Insert = "INSERT INTO notes (id, notebook_id, text) VALUES ($Id, $NotebookId, $Text)";
+
     #region Create the table and manage notes within a notebook
 
     public void Initialize() =>
@@ -14,7 +16,7 @@ internal sealed class NoteService(Database database)
             """);
 
     public void Create(Note note) =>
-        database.Execute("INSERT INTO notes (id, notebook_id, text) VALUES ($Id, $NotebookId, $Text)", note);
+        database.Execute(Insert, note);
 
     public string? Get(int notebookId, int id) =>
         database.Query<string>("SELECT text FROM notes WHERE notebook_id = $notebookId AND id = $id", new

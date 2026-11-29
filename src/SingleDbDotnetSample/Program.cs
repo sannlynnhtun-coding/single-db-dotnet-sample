@@ -31,7 +31,7 @@ notebooks.Create(new Notebook(1, "Projects"));
 notebooks.Update(new Notebook(1, "Work projects"));
 Console.WriteLine($"Updated notebook: {notebooks.Get(1)}");
 
-notebooks.CreateMany([new Notebook(2, "Ideas"), new Notebook(3, "Reading")]);
+notebooks.CreateMany([new Notebook(3, "Reading"), new Notebook(4, "Archive")]);
 notebooks.Delete(1);
 
 foreach (var notebook in notebooks.List())
@@ -41,12 +41,12 @@ foreach (var notebook in notebooks.List())
 
 #endregion
 
-#region Call the note service for notebook 2
+#region Create a notebook with notes, then manage its notes
 
 var notes = new NoteService(database);
 notes.Initialize();
 
-notes.Create(new Note(1, 2, "First idea"));
+notebooks.CreateWithNotes(new Notebook(2, "Ideas"), [(1, "First idea")]);
 notes.Update(new Note(1, 2, "Refined idea"));
 notes.Create(new Note(2, 2, "Temporary note"));
 notes.Delete(2, 2);
