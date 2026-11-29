@@ -18,8 +18,7 @@ public sealed class DatabaseClient
         {
             DatabaseProvider.Turso => new SqlDatabaseCommands(() => TursoDatabaseConnection.Create(path)),
             DatabaseProvider.Sqlite => new SqlDatabaseCommands(() => SqliteDatabaseConnection.Create(path)),
-            DatabaseProvider.DuckDb =>
-                new SqlDatabaseCommands(() => DatabaseFile.CreateSqlConnection(provider, path)),
+            DatabaseProvider.DuckDb => new SqlDatabaseCommands(() => DuckDbDatabaseConnection.Create(path)),
             DatabaseProvider.LiteDb => new LiteDbDatabaseCommands(path),
             _ => throw new ArgumentOutOfRangeException(nameof(provider))
         };

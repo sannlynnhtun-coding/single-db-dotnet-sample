@@ -16,12 +16,6 @@ internal static class DatabaseFile
         return settings.ConnectionString;
     }
 
-    public static DbConnection CreateSqlConnection(DatabaseProvider provider, string path) => provider switch
-    {
-        DatabaseProvider.DuckDb => new DuckDBConnection(CreateSqlConnectionString(path)),
-        _ => throw new ArgumentOutOfRangeException(nameof(provider))
-    };
-
     #endregion
 
     public static LiteDatabase OpenLiteDb(string path, BsonMapper? mapper = null)
