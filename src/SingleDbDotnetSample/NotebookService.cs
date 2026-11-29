@@ -81,6 +81,19 @@ internal sealed class NotebookService(Database database)
 
     #endregion
 
+    #region Count notes for every notebook in one query
+
+    public IReadOnlyList<(int Id, string Title, long NoteCount)> ListWithNoteCounts() =>
+        database.Query<(int Id, string Title, long NoteCount)>("""
+            SELECT notebooks.id, notebooks.title, COUNT(notes.id)
+            FROM notebooks
+            LEFT JOIN notes ON notes.notebook_id = notebooks.id
+            GROUP BY notebooks.id, notebooks.title
+            ORDER BY notebooks.id
+            """);
+
+    #endregion
+
     #region Create a notebook and its notes in a single transaction
 
     public void CreateWithNotes(Notebook notebook, IEnumerable<(int Id, string Text)> notes) =>

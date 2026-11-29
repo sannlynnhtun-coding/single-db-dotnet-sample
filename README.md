@@ -26,3 +26,5 @@ NotebookService.UpdateWithNotes updates the notebook title and the text of the s
 `NotebookService.GetWithNotes(id)` uses one query to return a notebook and its notes in note ID order. An empty notebook has an empty note list. A missing notebook returns `null`.
 
 `NotebookService.ListWithNotes()` uses one query to return all notebooks in ID order, including empty notebooks. Each note list is ordered by note ID.
+
+`NotebookService.ListWithNoteCounts()` returns each notebook's ID, title, and note count in one query, ordered by notebook ID. Empty notebooks have a count of zero.

@@ -59,6 +59,11 @@ foreach (var entry in notebooks.ListWithNotes())
     }
 }
 
+foreach (var notebook in notebooks.ListWithNoteCounts())
+{
+    Console.WriteLine($"{notebook.Id}: {notebook.Title} (notes: {notebook.NoteCount})");
+}
+
 notebooks.DeleteWithNotes(2);
 Console.WriteLine("Deleted notebook 2 and its notes.");
 
