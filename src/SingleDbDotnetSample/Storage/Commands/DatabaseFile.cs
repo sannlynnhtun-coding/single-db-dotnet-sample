@@ -2,29 +2,28 @@ namespace SingleDbDotnetSample.Storage.Commands;
 
 internal static class DatabaseFile
 {
-    public static DbConnection CreateSqlConnection(DatabaseProvider provider, string path)
-    {
-        #region Build the connection string and select the ADO.NET provider
+    #region Build file-based SQL connection strings
 
+    public static string CreateSqlConnectionString(string path)
+    {
         path.EnsureDatabaseDirectory();
 
         var settings = new DbConnectionStringBuilder
         {
-            ["Data Source"] = provider == DatabaseProvider.Turso
-                ? path.Replace(Path.DirectorySeparatorChar, '/')
-                : path
+            ["Data Source"] = path
         };
 
-        return provider switch
-        {
-            DatabaseProvider.Turso => new TursoConnection(settings.ConnectionString),
-            DatabaseProvider.Sqlite => new SqliteConnection(settings.ConnectionString),
-            DatabaseProvider.DuckDb => new DuckDBConnection(settings.ConnectionString),
-            _ => throw new ArgumentOutOfRangeException(nameof(provider))
-        };
-
-        #endregion
+        return settings.ConnectionString;
     }
+
+    public static DbConnection CreateSqlConnection(DatabaseProvider provider, string path) => provider switch
+    {
+        DatabaseProvider.Sqlite => new SqliteConnection(CreateSqlConnectionString(path)),
+        DatabaseProvider.DuckDb => new DuckDBConnection(CreateSqlConnectionString(path)),
+        _ => throw new ArgumentOutOfRangeException(nameof(provider))
+    };
+
+    #endregion
 
     public static LiteDatabase OpenLiteDb(string path, BsonMapper? mapper = null)
     {

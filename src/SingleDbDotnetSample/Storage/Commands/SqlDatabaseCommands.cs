@@ -1,8 +1,7 @@
 namespace SingleDbDotnetSample.Storage.Commands;
 
 internal sealed class SqlDatabaseCommands(
-    DatabaseProvider provider,
-    string path,
+    Func<DbConnection> createConnection,
     DbTransaction? transaction = null) : IDatabaseCommands
 {
     #region Run parameterized Dapper commands
@@ -24,11 +23,11 @@ internal sealed class SqlDatabaseCommands(
             throw new InvalidOperationException("Nested database transactions are not supported.");
         }
 
-        using var connection = DatabaseFile.CreateSqlConnection(provider, path);
+        using var connection = createConnection();
         connection.Open();
 
         using var active = connection.BeginTransaction();
-        var result = work(new SqlDatabaseCommands(provider, path, active));
+        var result = work(new SqlDatabaseCommands(createConnection, active));
         if (shouldCommit(result))
         {
             active.Commit();
@@ -54,7 +53,7 @@ internal sealed class SqlDatabaseCommands(
             return work(active);
         }
 
-        using var connection = DatabaseFile.CreateSqlConnection(provider, path);
+        using var connection = createConnection();
 
         return work(connection);
 
