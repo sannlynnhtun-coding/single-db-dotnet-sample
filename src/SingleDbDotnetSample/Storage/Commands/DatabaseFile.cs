@@ -18,7 +18,6 @@ internal static class DatabaseFile
 
     public static DbConnection CreateSqlConnection(DatabaseProvider provider, string path) => provider switch
     {
-        DatabaseProvider.Sqlite => new SqliteConnection(CreateSqlConnectionString(path)),
         DatabaseProvider.DuckDb => new DuckDBConnection(CreateSqlConnectionString(path)),
         _ => throw new ArgumentOutOfRangeException(nameof(provider))
     };
