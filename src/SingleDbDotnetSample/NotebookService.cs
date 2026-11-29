@@ -43,6 +43,41 @@ internal sealed class NotebookService(Database database)
 
     #endregion
 
+    #region Read a notebook and its notes in one query
+
+    public NotebookWithNotes? GetWithNotes(int id)
+    {
+        var rows = database.Query<(int Id, string Title, int? NoteId, string? Text)>("""
+            SELECT notebooks.id, notebooks.title, notes.id, notes.text
+            FROM notebooks
+            LEFT JOIN notes ON notes.notebook_id = notebooks.id
+            WHERE notebooks.id = $id
+            ORDER BY notes.id
+            """, new
+        {
+            id
+        });
+
+        if (rows.Count == 0)
+        {
+            return null;
+        }
+
+        var first = rows[0];
+        var notes = new List<Note>();
+        foreach (var row in rows)
+        {
+            if (row.NoteId is int noteId)
+            {
+                notes.Add(new Note(noteId, first.Id, row.Text!));
+            }
+        }
+
+        return new NotebookWithNotes(new Notebook(first.Id, first.Title), notes);
+    }
+
+    #endregion
+
     #region Create a notebook and its notes in a single transaction
 
     public void CreateWithNotes(Notebook notebook, IEnumerable<(int Id, string Text)> notes) =>
@@ -115,3 +150,5 @@ internal sealed class NotebookService(Database database)
 }
 
 internal sealed record Notebook(int Id, string Title);
+
+internal sealed record NotebookWithNotes(Notebook Notebook, IReadOnlyList<Note> Notes);

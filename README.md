@@ -22,3 +22,5 @@ NotebookService.CreateWithNotes creates a notebook and its notes in one transact
 `NotebookService.DeleteWithNotes` deletes a notebook and its notes in one transaction. Regular `Delete` returns false for a notebook that still has notes. Turso and SQLite enforce the relationship with a foreign key. DuckDB uses service-level checks so deleting notes and their notebook can commit together.
 
 NotebookService.UpdateWithNotes updates the notebook title and the text of the supplied notes in one transaction. Every supplied note must already belong to the notebook. Other notes keep their current text.
+
+`NotebookService.GetWithNotes(id)` uses one query to return a notebook and its notes in note ID order. An empty notebook has an empty note list. A missing notebook returns `null`.

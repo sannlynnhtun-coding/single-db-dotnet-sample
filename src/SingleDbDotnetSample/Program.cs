@@ -47,14 +47,23 @@ var notes = new NoteService(database);
 
 notebooks.CreateWithNotes(new Notebook(2, "Ideas"), [(1, "First idea")]);
 notebooks.UpdateWithNotes(new Notebook(2, "Refined ideas"), [(1, "Refined idea")]);
-Console.WriteLine($"Updated notebook with notes: {notebooks.Get(2)}");
 notes.Create(new Note(2, 2, "Temporary note"));
 notes.Delete(2, 2);
 
-Console.WriteLine($"Updated note: {notes.Get(2, 1)}");
-foreach (var note in notes.List(2))
+var reading = notebooks.GetWithNotes(3);
+if (reading is not null)
 {
-    Console.WriteLine($"Notebook 2, note {note.Id}: {note.Text}");
+    Console.WriteLine($"{reading.Notebook.Title}: {reading.Notes.Count} notes");
+}
+
+var ideas = notebooks.GetWithNotes(2);
+if (ideas is not null)
+{
+    Console.WriteLine($"{ideas.Notebook.Title}: {ideas.Notes.Count} note(s)");
+    foreach (var note in ideas.Notes)
+    {
+        Console.WriteLine($"Notebook {ideas.Notebook.Id}, note {note.Id}: {note.Text}");
+    }
 }
 
 notebooks.DeleteWithNotes(2);
