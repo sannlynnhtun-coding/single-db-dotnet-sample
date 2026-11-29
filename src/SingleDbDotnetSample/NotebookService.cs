@@ -4,10 +4,16 @@ internal sealed class NotebookService(Database database)
 {
     private const string Insert = "INSERT INTO notebooks (id, title) VALUES ($Id, $Title)";
 
+    private const string DeleteNotebook = "DELETE FROM notebooks WHERE id = $id";
+
     #region Create the table and manage notebooks
 
-    public void Initialize() =>
+    public void Initialize()
+    {
         database.Execute("CREATE TABLE IF NOT EXISTS notebooks (id INTEGER PRIMARY KEY, title TEXT NOT NULL)");
+
+        new NoteService(database).Initialize();
+    }
 
     public void Create(Notebook notebook) =>
         database.Execute(Insert, notebook);
@@ -25,7 +31,10 @@ internal sealed class NotebookService(Database database)
         database.Execute("UPDATE notebooks SET title = $Title WHERE id = $Id", notebook) > 0;
 
     public bool Delete(int id) =>
-        database.Execute("DELETE FROM notebooks WHERE id = $id", new
+        database.Execute("""
+            DELETE FROM notebooks
+            WHERE id = $id AND NOT EXISTS (SELECT 1 FROM notes WHERE notebook_id = $id)
+            """, new
         {
             id
         }) > 0;
@@ -43,6 +52,22 @@ internal sealed class NotebookService(Database database)
             {
                 connection.Execute(NoteService.Insert, new Note(note.Id, notebook.Id, note.Text), transaction);
             }
+        });
+
+    #endregion
+
+    #region Delete a notebook and its notes in a single transaction
+
+    public void DeleteWithNotes(int id) =>
+        database.InTransaction((connection, transaction) =>
+        {
+            var parameters = new
+            {
+                id
+            };
+
+            connection.Execute("DELETE FROM notes WHERE notebook_id = $id", parameters, transaction);
+            connection.Execute(DeleteNotebook, parameters, transaction);
         });
 
     #endregion

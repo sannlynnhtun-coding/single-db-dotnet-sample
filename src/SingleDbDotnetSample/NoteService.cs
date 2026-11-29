@@ -6,17 +6,39 @@ internal sealed class NoteService(Database database)
 
     #region Create the table and manage notes within a notebook
 
-    public void Initialize() =>
-        database.Execute("""
+    public void Initialize()
+    {
+        #region Apply the foreign key where child and parent can be deleted together
+
+        var foreignKey = database.SupportsNotebookForeignKey ? " REFERENCES notebooks(id)" : "";
+
+        database.Execute($"""
             CREATE TABLE IF NOT EXISTS notes (
                 id INTEGER PRIMARY KEY,
-                notebook_id INTEGER NOT NULL REFERENCES notebooks(id),
+                notebook_id INTEGER NOT NULL{foreignKey},
                 text TEXT NOT NULL
             )
             """);
 
-    public void Create(Note note) =>
-        database.Execute(Insert, note);
+        #endregion
+    }
+
+    public void Create(Note note)
+    {
+        #region Insert only when the notebook exists
+
+        var inserted = database.Execute("""
+            INSERT INTO notes (id, notebook_id, text)
+            SELECT $Id, $NotebookId, $Text FROM notebooks WHERE id = $NotebookId
+            """, note);
+
+        if (inserted == 0)
+        {
+            throw new InvalidOperationException($"Notebook {note.NotebookId} does not exist.");
+        }
+
+        #endregion
+    }
 
     public string? Get(int notebookId, int id) =>
         database.Query<string>("SELECT text FROM notes WHERE notebook_id = $notebookId AND id = $id", new

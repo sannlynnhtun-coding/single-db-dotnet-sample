@@ -44,7 +44,6 @@ foreach (var notebook in notebooks.List())
 #region Create a notebook with notes, then manage its notes
 
 var notes = new NoteService(database);
-notes.Initialize();
 
 notebooks.CreateWithNotes(new Notebook(2, "Ideas"), [(1, "First idea")]);
 notes.Update(new Note(1, 2, "Refined idea"));
@@ -56,6 +55,9 @@ foreach (var note in notes.List(2))
 {
     Console.WriteLine($"Notebook 2, note {note.Id}: {note.Text}");
 }
+
+notebooks.DeleteWithNotes(2);
+Console.WriteLine("Deleted notebook 2 and its notes.");
 
 Console.WriteLine($"Database file: {path}");
 

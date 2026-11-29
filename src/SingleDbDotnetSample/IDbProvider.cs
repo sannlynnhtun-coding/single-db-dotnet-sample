@@ -3,6 +3,8 @@ namespace SingleDbDotnetSample;
 internal interface IDbProvider
 {
     DbConnection CreateConnection();
+
+    bool SupportsNotebookForeignKey => true;
 }
 
 #region Create a connection for the selected provider
@@ -21,6 +23,8 @@ internal sealed class SqliteProvider(string path) : IDbProvider
 
 internal sealed class DuckDbProvider(string path) : IDbProvider
 {
+    public bool SupportsNotebookForeignKey => false;
+
     public DbConnection CreateConnection() =>
         new DuckDBConnection(ConnectionString.ForFile(path));
 }

@@ -2,6 +2,8 @@ namespace SingleDbDotnetSample;
 
 internal sealed class Database(IDbProvider provider)
 {
+    public bool SupportsNotebookForeignKey => provider.SupportsNotebookForeignKey;
+
     #region Query records and execute writes
 
     public IReadOnlyList<T> Query<T>(string sql, object? parameters = null)
