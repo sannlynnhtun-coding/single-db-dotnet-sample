@@ -50,19 +50,12 @@ notebooks.UpdateWithNotes(new Notebook(2, "Refined ideas"), [(1, "Refined idea")
 notes.Create(new Note(2, 2, "Temporary note"));
 notes.Delete(2, 2);
 
-var reading = notebooks.GetWithNotes(3);
-if (reading is not null)
+foreach (var entry in notebooks.ListWithNotes())
 {
-    Console.WriteLine($"{reading.Notebook.Title}: {reading.Notes.Count} notes");
-}
-
-var ideas = notebooks.GetWithNotes(2);
-if (ideas is not null)
-{
-    Console.WriteLine($"{ideas.Notebook.Title}: {ideas.Notes.Count} note(s)");
-    foreach (var note in ideas.Notes)
+    Console.WriteLine($"{entry.Notebook.Title}: {entry.Notes.Count} note(s)");
+    foreach (var note in entry.Notes)
     {
-        Console.WriteLine($"Notebook {ideas.Notebook.Id}, note {note.Id}: {note.Text}");
+        Console.WriteLine($"Notebook {entry.Notebook.Id}, note {note.Id}: {note.Text}");
     }
 }
 

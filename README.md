@@ -24,3 +24,5 @@ NotebookService.CreateWithNotes creates a notebook and its notes in one transact
 NotebookService.UpdateWithNotes updates the notebook title and the text of the supplied notes in one transaction. Every supplied note must already belong to the notebook. Other notes keep their current text.
 
 `NotebookService.GetWithNotes(id)` uses one query to return a notebook and its notes in note ID order. An empty notebook has an empty note list. A missing notebook returns `null`.
+
+`NotebookService.ListWithNotes()` uses one query to return all notebooks in ID order, including empty notebooks. Each note list is ordered by note ID.

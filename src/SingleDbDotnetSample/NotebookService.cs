@@ -43,37 +43,40 @@ internal sealed class NotebookService(Database database)
 
     #endregion
 
-    #region Read a notebook and its notes in one query
+    #region Read notebooks and their notes in one query
 
-    public NotebookWithNotes? GetWithNotes(int id)
-    {
-        var rows = database.Query<(int Id, string Title, int? NoteId, string? Text)>("""
-            SELECT notebooks.id, notebooks.title, notes.id, notes.text
-            FROM notebooks
-            LEFT JOIN notes ON notes.notebook_id = notebooks.id
-            WHERE notebooks.id = $id
-            ORDER BY notes.id
-            """, new
+    private const string SelectWithNotes = """
+        SELECT notebooks.id, notebooks.title, notes.id, notes.text
+        FROM notebooks
+        LEFT JOIN notes ON notes.notebook_id = notebooks.id
+        """;
+
+    public NotebookWithNotes? GetWithNotes(int id) =>
+        ReadWithNotes(SelectWithNotes + " WHERE notebooks.id = $id ORDER BY notes.id", new
         {
             id
-        });
+        }).SingleOrDefault();
 
-        if (rows.Count == 0)
-        {
-            return null;
-        }
+    public IReadOnlyList<NotebookWithNotes> ListWithNotes() =>
+        ReadWithNotes(SelectWithNotes + " ORDER BY notebooks.id, notes.id");
 
-        var first = rows[0];
-        var notes = new List<Note>();
-        foreach (var row in rows)
-        {
-            if (row.NoteId is int noteId)
+    private IReadOnlyList<NotebookWithNotes> ReadWithNotes(string sql, object? parameters = null)
+    {
+        var rows = database.Query<(int Id, string Title, int? NoteId, string? Text)>(sql, parameters);
+
+        return rows
+            .GroupBy(row => (row.Id, row.Title))
+            .Select(group =>
             {
-                notes.Add(new Note(noteId, first.Id, row.Text!));
-            }
-        }
+                var notebook = new Notebook(group.Key.Id, group.Key.Title);
+                var notes = group
+                    .Where(row => row.NoteId.HasValue)
+                    .Select(row => new Note(row.NoteId.GetValueOrDefault(), notebook.Id, row.Text!))
+                    .ToArray();
 
-        return new NotebookWithNotes(new Notebook(first.Id, first.Title), notes);
+                return new NotebookWithNotes(notebook, notes);
+            })
+            .ToArray();
     }
 
     #endregion
