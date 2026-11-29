@@ -1,30 +1,40 @@
 # Single DB .NET sample
 
-A small notebook CRUD example with Dapper and three interchangeable database providers. Requires the .NET 10 SDK.
+A small notebook and notes example with Dapper and three interchangeable database providers. Requires the .NET 10 SDK.
+
+## Run the walkthrough
+
+From the repository root, build once, then run the command for your provider.
 
 ```sh
-dotnet run --project src/SingleDbDotnetSample -- sqlite
+dotnet build SingleDbDotnetSample.slnx -c Release
+
+dotnet run --project src/SingleDbDotnetSample -c Release --no-build -- turso
+dotnet run --project src/SingleDbDotnetSample -c Release --no-build -- sqlite
+dotnet run --project src/SingleDbDotnetSample -c Release --no-build -- duckdb
 ```
 
-Use `turso`, `sqlite`, or `duckdb`. SQLite is the default. Each run creates a new database under `data/`.
+SQLite is the default. Each run creates a fresh database file under `data/` in the working directory and prints its path.
 
-- `IDbProvider` creates a connection for the selected database.
-- `Database` runs shared Dapper queries, writes, and transactions.
-- `NotebookService` contains notebook CRUD. `CreateMany` inserts a batch in one transaction.
-- `Program.cs` selects the provider and calls the service.
+The demo creates notebook 1 with a note, updates both in one transaction, and reads both with one query. It creates an empty notebook to show a zero count, then deletes notebook 1 and verifies that notebook 2 remains empty.
 
-The demo creates a notebook, updates and reads it, inserts two more in a transaction, deletes the original, and prints the remaining notebooks.
+```text
+Created notebook 1 with its first note.
+Updated notebook 1 and note 1.
+Notebook 1: Refined ideas
+  Note 1: Refined idea
+1: Refined ideas (notes: 1)
+2: Reading (notes: 0)
+Deleted notebook 1 and its notes.
+Notebook 2 remains empty: Reading.
+Database file: <path to the new database>
+```
 
-NoteService manages notes inside a notebook. A note must reference an existing notebook. Delete its notes before deleting the notebook.
+## How the sample is organized
 
-NotebookService.CreateWithNotes creates a notebook and its notes in one transaction. If a note insert fails, the entire operation rolls back.
+- `IDbProvider` creates a connection for the selected engine.
+- `Database` runs Dapper queries and writes and manages transactions.
+- `NotebookService` and `NoteService` provide CRUD. The notebook service also provides transactional writes and single-query reads for notebooks with their notes or counts.
+- `Program.cs` selects the provider and runs the walkthrough.
 
-`NotebookService.DeleteWithNotes` deletes a notebook and its notes in one transaction. Regular `Delete` returns false for a notebook that still has notes. Turso and SQLite enforce the relationship with a foreign key. DuckDB uses service-level checks so deleting notes and their notebook can commit together.
-
-NotebookService.UpdateWithNotes updates the notebook title and the text of the supplied notes in one transaction. Every supplied note must already belong to the notebook. Other notes keep their current text.
-
-`NotebookService.GetWithNotes(id)` uses one query to return a notebook and its notes in note ID order. An empty notebook has an empty note list. A missing notebook returns `null`.
-
-`NotebookService.ListWithNotes()` uses one query to return all notebooks in ID order, including empty notebooks. Each note list is ordered by note ID.
-
-`NotebookService.ListWithNoteCounts()` returns each notebook's ID, title, and note count in one query, ordered by notebook ID. Empty notebooks have a count of zero.
+Turso and SQLite enforce the note-to-notebook relationship with a database foreign key. DuckDB uses service-level checks so the sample can delete a notebook and its notes in one transaction. Direct writes through `Database` on DuckDB bypass those checks.
