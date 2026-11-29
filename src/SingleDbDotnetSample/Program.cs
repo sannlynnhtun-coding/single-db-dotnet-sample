@@ -23,7 +23,8 @@ Directory.CreateDirectory("data");
 
 #region Call the notebook service
 
-var notebooks = new NotebookService(new Database(provider));
+var database = new Database(provider);
+var notebooks = new NotebookService(database);
 notebooks.Initialize();
 
 notebooks.Create(new Notebook(1, "Projects"));
@@ -36,6 +37,24 @@ notebooks.Delete(1);
 foreach (var notebook in notebooks.List())
 {
     Console.WriteLine($"{notebook.Id}: {notebook.Title}");
+}
+
+#endregion
+
+#region Call the note service for notebook 2
+
+var notes = new NoteService(database);
+notes.Initialize();
+
+notes.Create(new Note(1, 2, "First idea"));
+notes.Update(new Note(1, 2, "Refined idea"));
+notes.Create(new Note(2, 2, "Temporary note"));
+notes.Delete(2, 2);
+
+Console.WriteLine($"Updated note: {notes.Get(2, 1)}");
+foreach (var note in notes.List(2))
+{
+    Console.WriteLine($"Notebook 2, note {note.Id}: {note.Text}");
 }
 
 Console.WriteLine($"Database file: {path}");

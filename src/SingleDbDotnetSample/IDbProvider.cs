@@ -10,13 +10,13 @@ internal interface IDbProvider
 internal sealed class TursoProvider(string path) : IDbProvider
 {
     public DbConnection CreateConnection() =>
-        new TursoConnection(ConnectionString.ForFile(path.Replace('\\', '/')));
+        new TursoConnection(ConnectionString.ForFile(path.Replace('\\', '/'), enforceForeignKeys: true));
 }
 
 internal sealed class SqliteProvider(string path) : IDbProvider
 {
     public DbConnection CreateConnection() =>
-        new SqliteConnection(ConnectionString.ForFile(path));
+        new SqliteConnection(ConnectionString.ForFile(path, enforceForeignKeys: true));
 }
 
 internal sealed class DuckDbProvider(string path) : IDbProvider
@@ -27,10 +27,20 @@ internal sealed class DuckDbProvider(string path) : IDbProvider
 
 internal static class ConnectionString
 {
-    public static string ForFile(string path) => new DbConnectionStringBuilder
+    public static string ForFile(string path, bool enforceForeignKeys = false)
     {
-        ["Data Source"] = path
-    }.ConnectionString;
+        var settings = new DbConnectionStringBuilder
+        {
+            ["Data Source"] = path
+        };
+
+        if (enforceForeignKeys)
+        {
+            settings["Foreign Keys"] = true;
+        }
+
+        return settings.ConnectionString;
+    }
 }
 
 #endregion

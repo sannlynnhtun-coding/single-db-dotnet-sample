@@ -14,3 +14,5 @@ Use `turso`, `sqlite`, or `duckdb`. SQLite is the default. Each run creates a ne
 - `Program.cs` selects the provider and calls the service.
 
 The demo creates a notebook, updates and reads it, inserts two more in a transaction, deletes the original, and prints the remaining notebooks.
+
+NoteService manages notes inside a notebook. A note must reference an existing notebook. Delete its notes before deleting the notebook.
