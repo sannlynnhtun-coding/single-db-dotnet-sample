@@ -4,6 +4,8 @@ internal sealed class NoteService(Database database)
 {
     internal const string Insert = "INSERT INTO notes (id, notebook_id, text) VALUES ($Id, $NotebookId, $Text)";
 
+    internal const string UpdateNote = "UPDATE notes SET text = $Text WHERE notebook_id = $NotebookId AND id = $Id";
+
     #region Create the table and manage notes within a notebook
 
     public void Initialize()
@@ -54,7 +56,7 @@ internal sealed class NoteService(Database database)
         });
 
     public bool Update(Note note) =>
-        database.Execute("UPDATE notes SET text = $Text WHERE notebook_id = $NotebookId AND id = $Id", note) > 0;
+        database.Execute(UpdateNote, note) > 0;
 
     public bool Delete(int notebookId, int id) =>
         database.Execute("DELETE FROM notes WHERE notebook_id = $notebookId AND id = $id", new

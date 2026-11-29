@@ -46,7 +46,8 @@ foreach (var notebook in notebooks.List())
 var notes = new NoteService(database);
 
 notebooks.CreateWithNotes(new Notebook(2, "Ideas"), [(1, "First idea")]);
-notes.Update(new Note(1, 2, "Refined idea"));
+notebooks.UpdateWithNotes(new Notebook(2, "Refined ideas"), [(1, "Refined idea")]);
+Console.WriteLine($"Updated notebook with notes: {notebooks.Get(2)}");
 notes.Create(new Note(2, 2, "Temporary note"));
 notes.Delete(2, 2);
 

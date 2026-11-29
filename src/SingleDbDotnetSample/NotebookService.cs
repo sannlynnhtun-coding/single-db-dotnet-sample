@@ -4,6 +4,8 @@ internal sealed class NotebookService(Database database)
 {
     private const string Insert = "INSERT INTO notebooks (id, title) VALUES ($Id, $Title)";
 
+    private const string UpdateNotebook = "UPDATE notebooks SET title = $Title WHERE id = $Id";
+
     private const string DeleteNotebook = "DELETE FROM notebooks WHERE id = $id";
 
     #region Create the table and manage notebooks
@@ -28,7 +30,7 @@ internal sealed class NotebookService(Database database)
         database.Query<(int Id, string Title)>("SELECT id, title FROM notebooks ORDER BY id");
 
     public bool Update(Notebook notebook) =>
-        database.Execute("UPDATE notebooks SET title = $Title WHERE id = $Id", notebook) > 0;
+        database.Execute(UpdateNotebook, notebook) > 0;
 
     public bool Delete(int id) =>
         database.Execute("""
@@ -51,6 +53,32 @@ internal sealed class NotebookService(Database database)
             foreach (var note in notes)
             {
                 connection.Execute(NoteService.Insert, new Note(note.Id, notebook.Id, note.Text), transaction);
+            }
+        });
+
+    #endregion
+
+    #region Update a notebook and its notes in a single transaction
+
+    public void UpdateWithNotes(Notebook notebook, IEnumerable<(int Id, string Text)> notes) =>
+        database.InTransaction((connection, transaction) =>
+        {
+            var updated = connection.Execute(UpdateNotebook, notebook, transaction);
+            if (updated == 0)
+            {
+                throw new InvalidOperationException($"Notebook {notebook.Id} does not exist.");
+            }
+
+            foreach (var note in notes)
+            {
+                var updatedNote = connection.Execute(
+                    NoteService.UpdateNote,
+                    new Note(note.Id, notebook.Id, note.Text),
+                    transaction);
+                if (updatedNote == 0)
+                {
+                    throw new InvalidOperationException($"Note {note.Id} does not belong to notebook {notebook.Id}.");
+                }
             }
         });
 
