@@ -1,23 +1,45 @@
-#region Route the demo and CLI commands
+#region Select one provider
 
-if (args.Length <= 1)
+var name = args.Length == 0 ? "sqlite" : args[0].ToLowerInvariant();
+var path = Path.GetFullPath(Path.Combine("data", $"notebooks-{Guid.NewGuid():N}.db"));
+IDbProvider? provider = name switch
 {
-    return NoteSampleWorkflow.Run(args);
+    "turso" => new TursoProvider(path),
+    "sqlite" => new SqliteProvider(path),
+    "duckdb" => new DuckDbProvider(path),
+    _ => null
+};
+
+if (provider is null || args.Length > 1)
+{
+    Console.Error.WriteLine("Usage: SingleDbDotnetSample [turso|sqlite|duckdb]");
+
+    return 2;
 }
 
-return args[1].ToLowerInvariant() switch
+Directory.CreateDirectory("data");
+
+#endregion
+
+#region Call the notebook service
+
+var notebooks = new NotebookService(new Database(provider));
+notebooks.Initialize();
+
+notebooks.Create(new Notebook(1, "Projects"));
+notebooks.Update(new Notebook(1, "Work projects"));
+Console.WriteLine($"Updated notebook: {notebooks.Get(1)}");
+
+notebooks.CreateMany([new Notebook(2, "Ideas"), new Notebook(3, "Reading")]);
+notebooks.Delete(1);
+
+foreach (var notebook in notebooks.List())
 {
-    "upgrade" => NotebookUpgradeWorkflow.Run(args),
-    "list-with-notebooks" => NotesWithNotebooksWorkflow.Run(args),
-    "notebooks" when args.Length >= 3 => args[2].ToLowerInvariant() switch
-    {
-        "create-note" => CreateNotebookNoteWorkflow.Run(args),
-        "list-counts" => NotebookCountsWorkflow.Run(args),
-        "move" => MoveNotebookNoteWorkflow.Run(args),
-        "assign" or "unassign" or "notes" => NotebookNotesWorkflow.Run(args),
-        _ => NoteCommandWorkflow.Run(args)
-    },
-    _ => NoteCommandWorkflow.Run(args)
-};
+    Console.WriteLine($"{notebook.Id}: {notebook.Title}");
+}
+
+Console.WriteLine($"Database file: {path}");
+
+return 0;
 
 #endregion

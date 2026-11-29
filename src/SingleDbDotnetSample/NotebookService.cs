@@ -1,4 +1,4 @@
-namespace NotebookSample;
+namespace SingleDbDotnetSample;
 
 internal sealed class NotebookService(Database database)
 {
