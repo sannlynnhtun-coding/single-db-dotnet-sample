@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/SingleDbDotnetSample/SingleDbDotnetSample.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SingleDbDotnetSample.Tests/SingleDbDotnetSample.Tests.csproj" />
+  </Folder>
 </Solution>

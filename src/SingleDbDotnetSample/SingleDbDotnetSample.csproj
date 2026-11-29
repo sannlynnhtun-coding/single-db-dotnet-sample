@@ -11,4 +11,7 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
     <PackageReference Include="Turso.Data.Sqlite.Provider" Version="0.8.3" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SingleDbDotnetSample.Tests" />
+  </ItemGroup>
 </Project>

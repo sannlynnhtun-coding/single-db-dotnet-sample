@@ -38,3 +38,11 @@ Database file: <path to the new database>
 - `Program.cs` selects the provider and runs the walkthrough.
 
 Turso and SQLite enforce the note-to-notebook relationship with a database foreign key. DuckDB uses service-level checks so the sample can delete a notebook and its notes in one transaction. Direct writes through `Database` on DuckDB bypass those checks.
+
+## Run the regression tests
+
+```sh
+dotnet test SingleDbDotnetSample.slnx -c Release
+```
+
+The same tests run on Turso, SQLite, and DuckDB. They cover notebook CRUD, zero note counts, and rollback when creating, updating, or deleting a notebook with notes.
