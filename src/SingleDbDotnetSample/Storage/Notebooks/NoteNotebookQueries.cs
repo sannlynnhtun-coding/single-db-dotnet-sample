@@ -4,7 +4,15 @@ internal sealed record NoteWithNotebook(int Id, string Text, string? NotebookTit
 
 internal static class NoteNotebookQueries
 {
-    public static IReadOnlyList<NoteWithNotebook> List(SampleDatabase database)
+    #region Run the report in one transaction
+
+    public static Result<IReadOnlyList<NoteWithNotebook>> List(SampleDatabase database) =>
+        database.InTransaction(active =>
+            Result<IReadOnlyList<NoteWithNotebook>>.Success(Read(active)));
+
+    #endregion
+
+    private static IReadOnlyList<NoteWithNotebook> Read(SampleDatabase database)
     {
         #region Read document notes and their optional notebook titles
 

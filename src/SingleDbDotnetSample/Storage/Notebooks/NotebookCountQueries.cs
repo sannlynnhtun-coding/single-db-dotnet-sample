@@ -4,7 +4,15 @@ internal sealed record NotebookNoteCount(int Id, string Title, long NoteCount);
 
 internal static class NotebookCountQueries
 {
-    public static IReadOnlyList<NotebookNoteCount> List(SampleDatabase database)
+    #region Run the report in one transaction
+
+    public static Result<IReadOnlyList<NotebookNoteCount>> List(SampleDatabase database) =>
+        database.InTransaction(active =>
+            Result<IReadOnlyList<NotebookNoteCount>>.Success(Read(active)));
+
+    #endregion
+
+    private static IReadOnlyList<NotebookNoteCount> Read(SampleDatabase database)
     {
         #region Count document assignments and keep notebooks without matches
 

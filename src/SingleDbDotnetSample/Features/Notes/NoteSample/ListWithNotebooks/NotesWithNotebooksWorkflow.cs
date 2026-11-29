@@ -25,7 +25,7 @@ internal static class NotesWithNotebooksWorkflow
 
         #region Read and display every note with its notebook status
 
-        var listed = ListNotesWithNotebooks.List(database.Value);
+        var listed = NoteNotebookQueries.List(database.Value);
         if (listed.IsFailure)
         {
             Console.Error.WriteLine($"Run: {listed.Error.Code}: {listed.Error.Message}");

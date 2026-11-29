@@ -25,7 +25,7 @@ internal static class NotebookCountsWorkflow
 
         #region Read the counts and display every notebook
 
-        var listed = ListNotebookCounts.List(database.Value);
+        var listed = NotebookCountQueries.List(database.Value);
         if (listed.IsFailure)
         {
             Console.Error.WriteLine($"Run: {listed.Error.Code}: {listed.Error.Message}");
