@@ -8,15 +8,7 @@ public static class NotebookDatabaseUpgrade
         Upgrade(new SampleDatabase(provider, new DatabaseClient(provider, databasePath)));
 
     internal static DatabaseClient Upgrade(SampleDatabase database) =>
-        database.Client.InTransaction(active =>
-        {
-            NoteNotebookSchema.Ensure(database with
-            {
-                Client = active
-            });
-
-            return database.Client;
-        }, _ => true);
+        database.Upgrade();
 
     #endregion
 }

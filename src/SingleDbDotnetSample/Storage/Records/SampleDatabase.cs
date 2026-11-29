@@ -8,7 +8,13 @@ internal sealed record SampleDatabase(DatabaseProvider Provider, DatabaseClient 
         ? new LiteDbSampleStore(Client, table)
         : new SqlSampleStore(Client, table);
 
+    public DatabaseClient Upgrade() =>
+        InTransaction(_ => Client, _ => true);
+
     public Result<T> InTransaction<T>(Func<SampleDatabase, Result<T>> work) where T : class =>
+        InTransaction(work, result => result.IsSuccess);
+
+    private T InTransaction<T>(Func<SampleDatabase, T> work, Func<T, bool> shouldCommit) =>
         Client.InTransaction(active =>
         {
             var scope = this with
@@ -19,7 +25,7 @@ internal sealed record SampleDatabase(DatabaseProvider Provider, DatabaseClient 
             NoteNotebookSchema.Ensure(scope);
 
             return work(scope);
-        }, result => result.IsSuccess);
+        }, shouldCommit);
 
     #endregion
 }
