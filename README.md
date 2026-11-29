@@ -2,6 +2,16 @@
 
 Manage notes and notebooks on Turso, SQLite, LiteDB, or DuckDB. The console app selects one database per run and stores each provider's data in a separate local file.
 
+## Minimal SQL notebook sample
+
+[NotebookSample](samples/NotebookSample/Program.cs) shows how to switch between three `IDbProvider` implementations and call notebook CRUD from one service. The `Database` class owns the shared Dapper commands and the transaction used by `CreateMany`.
+
+```sh
+dotnet run --project samples/NotebookSample -- sqlite
+```
+
+Pass `turso` or `duckdb` to switch engines. Each run creates a new database under `data/`.
+
 ## Run the sample
 
 Install the .NET 10 SDK and run these commands from the repository root.

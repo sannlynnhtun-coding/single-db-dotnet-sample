@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/NotebookSample/NotebookSample.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/SingleDbDotnetSample/SingleDbDotnetSample.csproj" />
   </Folder>

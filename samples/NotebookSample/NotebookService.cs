@@ -1,0 +1,49 @@
+namespace NotebookSample;
+
+internal sealed class NotebookService(Database database)
+{
+    private const string Insert = "INSERT INTO notebooks (id, title) VALUES ($Id, $Title)";
+
+    #region Create the table and manage notebooks
+
+    public void Initialize() =>
+        database.Execute("CREATE TABLE IF NOT EXISTS notebooks (id INTEGER PRIMARY KEY, title TEXT NOT NULL)");
+
+    public void Create(Notebook notebook) =>
+        database.Execute(Insert, notebook);
+
+    public string? Get(int id) =>
+        database.Query<string>("SELECT title FROM notebooks WHERE id = $id", new
+        {
+            id
+        }).SingleOrDefault();
+
+    public IReadOnlyList<(int Id, string Title)> List() =>
+        database.Query<(int Id, string Title)>("SELECT id, title FROM notebooks ORDER BY id");
+
+    public bool Update(Notebook notebook) =>
+        database.Execute("UPDATE notebooks SET title = $Title WHERE id = $Id", notebook) > 0;
+
+    public bool Delete(int id) =>
+        database.Execute("DELETE FROM notebooks WHERE id = $id", new
+        {
+            id
+        }) > 0;
+
+    #endregion
+
+    #region Create multiple notebooks in a single transaction
+
+    public void CreateMany(IEnumerable<Notebook> notebooks) =>
+        database.InTransaction((connection, transaction) =>
+        {
+            foreach (var notebook in notebooks)
+            {
+                connection.Execute(Insert, notebook, transaction);
+            }
+        });
+
+    #endregion
+}
+
+internal sealed record Notebook(int Id, string Title);
