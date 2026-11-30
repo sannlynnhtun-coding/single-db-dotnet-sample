@@ -48,3 +48,5 @@ dotnet test SingleDbDotnetSample.slnx -c Release
 ```
 
 The same tests run on Turso, SQLite, and DuckDB. They cover notebook CRUD, zero note counts, and rollback when creating, updating, or deleting a notebook with notes.
+
+GitHub Actions reports the regression results in separate Turso, SQLite, and DuckDB jobs.
