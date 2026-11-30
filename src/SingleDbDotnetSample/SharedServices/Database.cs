@@ -1,4 +1,4 @@
-namespace SingleDbDotnetSample;
+namespace SingleDbDotnetSample.SharedServices;
 
 internal sealed class Database(IDbProvider provider)
 {

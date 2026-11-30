@@ -1,4 +1,5 @@
-global using SingleDbDotnetSample;
+global using SingleDbDotnetSample.Features;
+global using SingleDbDotnetSample.SharedServices;
 global using System;
 global using System.Data.Common;
 global using System.IO;

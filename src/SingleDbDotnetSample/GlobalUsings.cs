@@ -1,6 +1,7 @@
 global using Dapper;
 global using DuckDB.NET.Data;
-global using SingleDbDotnetSample;
+global using SingleDbDotnetSample.Features;
+global using SingleDbDotnetSample.SharedServices;
 global using System;
 global using System.Collections.Generic;
 global using System.Data.Common;

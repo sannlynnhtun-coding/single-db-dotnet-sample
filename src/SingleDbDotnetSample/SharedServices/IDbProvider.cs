@@ -1,4 +1,4 @@
-namespace SingleDbDotnetSample;
+namespace SingleDbDotnetSample.SharedServices;
 
 internal interface IDbProvider
 {

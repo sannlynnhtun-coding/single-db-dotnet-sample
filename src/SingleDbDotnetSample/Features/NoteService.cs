@@ -1,4 +1,4 @@
-namespace SingleDbDotnetSample;
+namespace SingleDbDotnetSample.Features;
 
 internal sealed class NoteService(Database database)
 {
