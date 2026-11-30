@@ -10,12 +10,16 @@ permissions:
 
 jobs:
   regression:
-    name: Turso, SQLite, and DuckDB
+    name: Regression (${{ matrix.provider }})
     runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: [turso, sqlite, duckdb]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
       - name: Run regression suite
-        run: dotnet test SingleDbDotnetSample.slnx -c Release --nologo
+        run: dotnet test SingleDbDotnetSample.slnx -c Release --nologo --filter "DisplayName~${{ matrix.provider }}"
