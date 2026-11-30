@@ -1,5 +1,7 @@
 # Single DB .NET sample
 
+[![Notebook regression tests on main](https://github.com/sannlynnhtun-coding/single-db-dotnet-sample/actions/workflows/regression.yml/badge.svg?branch=main&event=push)](https://github.com/sannlynnhtun-coding/single-db-dotnet-sample/actions/workflows/regression.yml?query=branch%3Amain)
+
 A small notebook and notes example with Dapper and three interchangeable database providers. Requires the .NET 10 SDK.
 
 ## Run the walkthrough
